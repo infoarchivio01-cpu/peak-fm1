@@ -55,6 +55,7 @@ extern volatile uint8_t seq_beat;        /* set at a beat to be heard: 1, 2 the 
 int seq_counting(void);                  /* the bar counted before a recording */
 int seq_quant(const pat_t *p, int note); /* to the pattern's scale */
 int seq_shift(const pat_t *p, int note, int d);   /* d semitones, or d steps of its scale */
+uint32_t seq_wrote(void);                /* main: the patterns a recording wrote in since the last look, a bit each */
 uint32_t seq_changes(void);              /* counts what a recording wrote */
 uint32_t seq_moves(void);                /* counts the parameters its lanes moved, for the screen */
 void seq_base(uint8_t *p);               /* the patch as it is without the lanes: to save it */

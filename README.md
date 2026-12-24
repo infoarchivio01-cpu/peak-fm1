@@ -24,14 +24,12 @@ with stereo USB audio into your DAW.
 
 ## Status
 
-0.15 is a beta. It has been tested on one real FM-1 on 24 December 2026, driven from a computer: the forty new patches with eight notes each,
-GLO, the arpeggiator and LATCH under held keys, editing and emptying a pattern, the metronome, MIDI and clock from 60 to 174 BPM, and a minute of
-random handling while it recorded over USB, without a crash or a gap. The other patches, step recording and saving were last tested there in 0.12.
-The whole code was reviewed for 0.15; [the release](https://github.com/infoarchivio01-cpu/peak-fm1/releases/tag/v0.15) lists what was fixed. `app/tests` has the tests.
-Hands on the instrument, and other FM-1s, are what it needs next.
-
-Known: VEL CURVE does nothing on the seven highest keys; a note played just before one pattern follows another is recorded in the first; a sustain
-pedal held across a patch change has to be pressed again.
+0.16 is a beta. It has been tested on one real FM-1 on 24 December 2026, driven from a computer: GLO, the arpeggiator and LATCH under held keys,
+the pedal across a patch change, recording across a pattern change, editing and emptying a pattern, MIDI and clock from 60 to 174 BPM, and random
+handling while it recorded over USB, without a crash or a gap. The forty patches of DETROIT and AMB TECH were played there with eight notes each in
+0.15; the other patches, step recording and saving were last tested there in 0.12. VEL CURVE on the seven highest keys needs fingers, and has only
+been tested in the simulator. The whole code was reviewed for 0.15; the [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases) list
+what was fixed. `app/tests` has the tests. Hands on the instrument, and other FM-1s, are what it needs next.
 
 ## Credits and licence
 

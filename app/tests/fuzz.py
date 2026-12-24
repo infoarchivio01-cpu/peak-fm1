@@ -13,7 +13,7 @@ def gen(seed,n=170):
         w=R.random()
         if w<.34: e=R.choice(ENC[:1]*2+ENC[1:3]+ENC[3:]*3); L.append(f'turn {e} {R.choice([-1,1])*R.choice([1,1,1,2,5,16,40])} {R.choice([20,60])}')
         elif w<.52: L.append('tap '+R.choice(BTN if not glo else BTN+['GLO']*14))
-        elif w<.60:
+        elif w<.60 and len(bd)<6:
             b=R.choice([x for x in BTN if x not in bd]); L.append(f'press {b}'); bd.add(b)
         elif w<.70 and bd: b=R.choice(sorted(bd)); L.append(f'release {b}'); bd.discard(b)
         elif w<.84:

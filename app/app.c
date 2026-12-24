@@ -98,6 +98,7 @@ static void globals_apply(void)
     plat_usb_audio_full(set.usb);
     plat_backlight((uint32_t)(set.light + 1) * 4u);
     touch_curve(set.velc - 5);
+    sn_cfg.t_curve = (uint16_t)(240.0f * fm_exp2f((float)(set.velc - 5) * 0.2f) + 0.5f);      /* the seven top keys are sensed another way, with a curve of their own: bent as much */
 }
 static void settings_default(void)
 {
@@ -1846,6 +1847,7 @@ void app_frame(void)
     if (seq_changes() != sq.seen) {      /* a recording wrote something */
         sq.seen = seq_changes();
         sq_changed();
+        sq.dirty |= seq_wrote();         /* and in the pattern before or after this one */
         sq.view_t = now;
         ui.dirty_cards = ui.dirty_pic = 1;
     }
@@ -1974,6 +1976,7 @@ int app_expect(const char *what, int *got)
             *got += __builtin_popcount(eng_sounding(lo) & 0x7FFFFFFu);
     }
     else if (!strcmp(what, "arpstep")) *got = eng_arp_step();
+    else if (!strcmp(what, "topcurve")) *got = sn_cfg.t_curve;
     else if (!strcmp(what, "seqask")) *got = sq.ask;
     else if (!strcmp(what, "sequsedsteps")) *got = seq_used(0);
     else if (!strcmp(what, "seqdirty")) *got = (int)sq.dirty;

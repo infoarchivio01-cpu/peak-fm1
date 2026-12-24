@@ -27,6 +27,8 @@ static struct {
     int nkeys;                           /* step recording: the keys down */
     uint8_t snap, odd, quiet, mute;      /* the next write is a take's first (UNDO); swing's odd step; the lanes wait; the lanes a hand took over */
     float T;                             /* the ticks of a step as it began */
+    uint32_t wrote;                      /* the patterns a recording wrote in */
+    uint8_t ahead;                       /* a note is in the next pattern already: UNDO has that one as it was */
     uint32_t taken[4];                   /* the keys down that move the pattern, not sounding */
 } Q = {.cue = -1, .step = -1, .skip = -1, .early = -1, .tlane = -1, .rnd = 0x51F15EEDu};
 PLAT_POOL static pat_t clip;             /* TOOLS' copy: one pattern */
@@ -281,26 +283,35 @@ static void change(int i)                /* to another pattern, its lanes in pla
 {
     base_back();
     Q.cur = (uint8_t)i;
-    Q.snap = Q.rec;
+    Q.snap = Q.rec && !(Q.ahead && undo_at == i);
+    Q.ahead = 0;
     Q.tlane = -1;
     base_take();
     begin();
 }
+static int follows(void)                 /* the pattern that comes when this step ends, -1: this one goes on */
+{
+    const pat_t *p = &seq_pats[Q.cur];
+    if (Q.count + 1 < p->len)
+        return -1;                       /* its end: the one asked for, the one it names, or itself */
+    return Q.cue >= 0 ? Q.cue : p->next && Q.reps + 1 >= p->reps ? p->next - 1 : -1;
+}
 static void advance(void)
 {
     const pat_t *p = &seq_pats[Q.cur];
-    int n = p->len;
+    int n = p->len, to = follows();
     Q.odd ^= 1u;
-    if (++Q.count >= n) {                /* the pattern's end: the one asked for, the one it names, or itself */
+    if (++Q.count >= n) {
         Q.count = 0;
         Q.reps++;
-        if (Q.cue >= 0 || (p->next && Q.reps >= p->reps)) {
-            int i = Q.cue >= 0 ? Q.cue : p->next - 1;
+        if (to >= 0) {
             Q.cue = -1;
-            change(i);
+            change(to);
             return;
         }
     }
+    if (Q.ahead)                         /* the change was called off after a note for it */
+        Q.ahead = 0, Q.early = -1;
     switch (p->dir) {
     case SD_REV: Q.step = Q.step > 0 ? Q.step - 1 : n - 1; break;
     case SD_PING:
@@ -380,6 +391,8 @@ void seq_run(float adv)
         Q.cue = -1;
         for (i = 0; i < 8; i++)
             Q.held[i].n = 0;
+        Q.ahead = 0;
+        Q.early = -1;
     }
     if (Q.pre > 0.0f) {
         beat(adv);
@@ -451,6 +464,13 @@ void seq_select(int i)
         Q.cur = (uint8_t)i, Q.snap = Q.rec;
 }
 int seq_step(void) { return Q.play ? Q.step : -1; }
+uint32_t seq_wrote(void)
+{
+    uint32_t f = plat_lock(), w = Q.wrote;
+    Q.wrote = 0;
+    plat_unlock(f);
+    return w;
+}
 uint32_t seq_changes(void) { return Q.changes; }
 uint32_t seq_moves(void) { return Q.moves; }
 void seq_transport(uint32_t st)
@@ -502,14 +522,15 @@ int seq_trans(int note, int vel)
     }
     return 0;
 }
-static void hold_on(int note, int at)
+static void hold_on(int note, int pat, int at)
 {
     int i;
     for (i = 0; i < 8; i++)
         if (!Q.held[i].n) {
             Q.held[i].n = (uint8_t)note;
             Q.held[i].at = (uint8_t)at;
-            Q.held[i].pat = Q.cur;
+            Q.held[i].pat = (uint8_t)pat;
+            Q.wrote |= 1u << pat;
             Q.held[i].t = 0.0f;
             return;
         }
@@ -523,6 +544,7 @@ static void let_go(int note)
         if (Q.held[i].n == note) {
             pat_t *p = &seq_pats[Q.held[i].pat];
             p->s[Q.held[i].at].gate = (uint8_t)gate_of(p, Q.held[i].t);
+            Q.wrote |= 1u << Q.held[i].pat;
             Q.held[i].n = 0;
             Q.changes++;
             return;
@@ -540,15 +562,28 @@ void seq_nokeys(void)
 void seq_key(int note, int vel)
 {
     pat_t *p = &seq_pats[Q.cur];
+    int to;
     if (!Q.rec)
         return;
+    if (vel && Q.play && Q.pos > Q.len * 0.55f && (to = follows()) >= 0) {       /* a little early for the pattern that comes: into that one */
+        int at = first_step(&seq_pats[to]);
+        if (!Q.ahead) {
+            Q.ahead = 1;
+            undo = seq_pats[to];
+            undo_at = (int8_t)to;
+        }
+        Q.early = at;
+        step_add(&seq_pats[to].s[at], written(&seq_pats[to], note), vel, 0);
+        hold_on(note, to, at);
+        return;
+    }
     if (vel)
         keep();
     if (Q.pre > 0.0f) {                  /* the count: only a note at its very end is meant, for the first step */
         if (vel && Q.pre < (float)FX_TICKS[p->rate] * 0.5f && Q.pre < 14.0f) {
             Q.early = first_step(p);
             step_add(&p->s[Q.early], written(p, note), vel, 0);
-            hold_on(note, Q.early);
+            hold_on(note, Q.cur, Q.early);
         } else if (!vel) {
             let_go(note);
         }
@@ -562,7 +597,7 @@ void seq_key(int note, int vel)
                 Q.skip = at;
             }
             step_add(&p->s[at], written(p, note), vel, 0);
-            hold_on(note, at);
+            hold_on(note, Q.cur, at);
         } else {
             let_go(note);
         }

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "fm1-base" / "tools"))
 from make_site import product_of, tool_pages  # noqa: E402
 CONF = tomllib.loads((ROOT / "app" / "fm1.toml").read_text())
-HARDWARE_TESTED = "0.15"            # the last version installed, played over MIDI and recorded over USB on a real FM-1
+HARDWARE_TESTED = "0.16"            # the last version installed, played over MIDI and recorded over USB on a real FM-1
 pkg, version = Path(sys.argv[1]), sys.argv[2]
 raw, src, out = pkg.read_bytes(), ROOT / "site" / "src", ROOT / "site" / "dist"
 product, sha, name = product_of(raw), hashlib.sha256(raw).hexdigest(), CONF["title"]

@@ -1682,6 +1682,7 @@ void eng_load(const uint8_t *p)
 {
     uint32_t t0 = plat_ms();
     int i;
+    uint8_t pedal;
     S.loading = 1;
     while (plat_ms() - t0 < 12u && plat_ms() >= t0) {      /* the fade; the simulator's clock stands still: go on */
         static uint32_t spin;
@@ -1690,7 +1691,9 @@ void eng_load(const uint8_t *p)
             break;
         }
     }
+    pedal = S.sustain;
     eng_panic();
+    S.sustain = pedal;                   /* the foot is still on it: the new sound's notes are held as well */
     for (i = 0; i < NV; i++)
         V[i].act = 0;
     for (i = 0; i < NP; i++)

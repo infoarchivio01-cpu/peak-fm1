@@ -233,6 +233,22 @@ def newsounds():
         if y["ldxr"] != x: ok(f"patch {i + 1}: no late audio", False, y["ldxr"] - x); x = y["ldxr"]
     pc(0); print("highest load %d %%" % hi, rec.communicate(timeout=60)[0].strip()); a = np.abs(np.fromfile("build/new.f32", np.float32).reshape(-1, 2)).max(axis=1); ok("recorded", len(a) > 44100 * 50 and a.max() > .1, a.max()); ok("not clipped", a.max() < .999, a.max())
     print("peaks, dB:", [int(20 * np.log10(a[int((1 + t) * 44100):int((1.8 + t) * 44100)].max() + 1e-6)) for t in T])
+def edges(): pedal(); follow()
+def pedal():
+    """the pedal across a patch change; a note played a little before one pattern follows another. In RAM only: nothing is saved, a restart puts the patterns back"""
+    M = mido.Message; o = d.out.send; ped = lambda v: o(M("control_change", control=64, value=v))
+    def tap(n): o(M("note_on", note=n, velocity=95)); d.wait(.06); o(M("note_off", note=n)); d.wait(.9); return st()["atvo"]
+    loaded(INIT); goto("GLO", "VOICE"); v = tap(60); ok("no pedal: it ends", v == 0, v); ped(127); v = tap(60); ok("pedal: it stays", v == 1, v); pc(5); d.wait(.4); pc(INIT); d.wait(.4); v = st()["atvo"]; ok("the last patch's notes end with it", v == 0, v); v = tap(62); ok("the pedal held across a patch change", v == 1, v); ped(0); d.wait(.9); v = st()["atvo"]; ok("pedal up: silence", v == 0, v)
+def follow():
+    M = mido.Message; o = d.out.send
+    ck = st()["mdck"]; d.press("HOME"); [d.tap("OCT+") for _ in range((3 - ck) % 3)]; d.release("HOME"); ok("no click", st()["mdck"] == 0)
+    hit = 0; R = []; sp = 15 / st()["mdbp"]
+    for part in (.62, .7, .78, .86, .94):            # of the last step, at the tempo it has
+        off = sp * (15 + part)
+        goto("SEQ", "PATTERNS"); d.turn("K1", -15, .02); d.turn("K1", 12, .02); d.wait(.05); a0 = st()["s"].get(0, {}).get("n"); d.turn("K1", 1, .02); b0 = st()["s"].get(0, {}).get("n"); d.turn("K1", -1, .02); d.turn("K2", 14, .02); d.wait(.05)
+        d.tap("REC"); t = time.perf_counter(); d.press("PLAY"); d.release("PLAY"); d.wait(max(0, off - (time.perf_counter() - t))); o(M("note_on", note=84, velocity=95)); x = st(); d.wait(.1); o(M("note_off", note=84)); d.wait(.5); y = st(); d.tap("PLAY"); d.tap("REC"); d.wait(.1); goto("SEQ", "PATTERNS"); z = st(); n1 = z["s"].get(0, {}).get("n", []); d.turn("K1", -15, .02); d.turn("K1", 12, .02); d.wait(.05); w = st(); old = any(84 in q["n"] for q in w["s"].values()); o0 = 84 in w["s"].get(0, {}).get("n", [])
+        R.append((part, x["sqpa"], x["sqst"], "in the next: %s" % (84 in n1), "in the old one's first step: %s" % o0)); ok(f"{part} of the last step: not in the first step of the pattern that ends", not o0, R[-1]); hit += 84 in n1; d.turn("K2", -14, .02)
+    print(*R, sep="\n"); ok("a note before the change is in the pattern that comes", hit > 0, hit); d.press("HOME"); [d.tap("OCT+") for _ in range(ck)]; d.release("HOME"); ok("the metronome as it was", st()["mdck"] == ck); ok("no late audio", st()["ldxr"] == 0)
 if __name__ == "__main__":
     for a in sys.argv[1:]:
         t = time.time(); globals()[a](); print(f"-- {a}: {time.time() - t:.0f} s")

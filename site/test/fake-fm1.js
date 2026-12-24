@@ -25,7 +25,7 @@ window.fakeFM1 = (o = {}) => {
     if (u[2] === 0x30) {
       const addr = (u[7] | u[8] << 8 | u[9] << 16 | u[10] << 24) >>> 0;
       if (addr === 0xE0000000) { unplug(); setTimeout(() => { st.mode = "ota"; plug("Felucca Update"); }, 900); }
-      else if (addr === 0xF0000000) { unplug(); st.log.push("written"); setTimeout(() => { st.mode = "run"; st.id = o.after || "FM-1_58001500"; plug("PEAK FM-1"); }, 1200); }
+      else if (addr === 0xF0000000) { unplug(); st.log.push("written"); setTimeout(() => { st.mode = "run"; st.id = o.after || "FM-1_58001600"; plug("PEAK FM-1"); }, 1200); }
       else { st.written++; next(); }
     }
   };

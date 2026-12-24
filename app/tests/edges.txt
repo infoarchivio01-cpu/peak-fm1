@@ -1,0 +1,105 @@
+# what 0.15 still had wrong: the pedal across a patch change, the curve of the seven top keys, a note played just before one pattern follows another
+wait 700
+midi B0 20 00
+midi C0 4D 00
+wait 400
+# the pedal stays down across a new patch, and lets go when it comes up
+midi B0 40 7F
+midi C0 05 00
+wait 400
+midi C0 4D 00
+wait 400
+key 12 down 100
+wait 60
+key 12 up
+wait 200
+expect held 1
+midi B0 40 00
+wait 200
+expect held 0
+# up while a patch loads: nothing is held after it
+midi B0 40 7F
+midi C0 05 00
+midi B0 40 00
+wait 400
+midi C0 4D 00
+wait 400
+key 12 down 100
+wait 60
+key 12 up
+wait 200
+expect held 0
+# all notes off lets go of it as well
+midi B0 40 7F
+midi B0 7B 00
+key 12 down 100
+wait 60
+key 12 up
+wait 200
+expect held 0
+# VEL CURVE bends the top row's own curve as much as the others'
+expect topcurve 240
+tap GLO
+turn SELECT 3 60
+turn K4 5 60
+wait 60
+expect topcurve 480
+turn K4 -10 60
+wait 60
+expect topcurve 120
+turn K4 5 60
+wait 60
+expect topcurve 240
+# pattern 16, empty, then 6: a note a moment before the change is the first step of 6, with its length, and is to be saved there
+press HOME
+tap OCT+
+tap OCT+
+release HOME
+tap HOME
+tap SEQ
+turn SELECT 3 60
+turn K1 15 30
+turn K2 6 60
+wait 60
+tap REC
+tap PLAY
+wait 1900
+key 7 down 100
+wait 250
+key 7 up
+wait 200
+expect pat 5
+expect pxo15_0 0
+expect pxo15_15 0
+expect sc0 2
+expect seqdirty 32800
+# OCT+ takes it out of 6, which is as it was
+tap OCT+
+wait 60
+expect sc0 1
+expect pxg5_0 5
+tap REC
+tap PLAY
+wait 60
+# stopped between the note and the change: the next take starts clean
+tap HOME
+tap SEQ
+turn SELECT 3 60
+turn K1 15 30
+wait 60
+expect pat 15
+tap REC
+tap PLAY
+wait 1900
+key 9 down 100
+wait 5
+tap PLAY
+key 9 up
+wait 200
+tap PLAY
+wait 200
+expect step >0
+tap PLAY
+tap REC
+wait 60
+expect seq 0
