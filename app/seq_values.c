@@ -12,18 +12,95 @@ static const char *const N_CHORD[] = {"OFF", "OCTAVE", "FIFTH", "POWER", "MINOR"
 static const char *const N_KEYN[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static struct {
     uint32_t dirty, seen, moves, view_t; /* the patterns changed since they were saved, a bit each */
-    int click_was;                       /* what HOME + OCT+ turns the metronome back to */
+    int ask, ask_from, ask_pat;                   /* HOME + OCT- pressed once: 1 empty the pattern? 2 its notes back?; the page it was pressed on */
+    int ncut;                            /* the steps taken out with OCT- on SEQUENCE, for OCT+ */
+    uint32_t hint_t, hear_t;             /* the step in hand changed; it was sounded */
+    uint8_t hear[4];
     int lane, tool, hold, used, last;    /* HOLD: a step's key down on STEP KEYS, -1 none; the note last given to an empty step */
 } sq = {.hold = -1, .last = 57};
+
+PLAT_POOL static struct { step_t s; uint8_t pat, at; } cuts[16];
 
 static pat_t *sp(void) { return &seq_pats[seq_cur()]; }
 static step_t *ss(void) { return &sp()->s[seq_cursor]; }
 static void sq_changed(void) { sq.dirty |= 1u << seq_cur(); }
 static void note_name(int n, char *b) { scat(b, N_KEYN[n % 12]); itoa10(n / 12 - 2, b + (N_KEYN[n % 12][1] ? 2 : 1)); }   /* C3 is middle C */
 
+/* the step in hand sounds as it is chosen or changed, so that the wrong one is found by ear; not while anything else runs */
+static void hear_off(void)
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        if (sq.hear[i])
+            eng_note(sq.hear[i], 0);
+    sq.hear[0] = sq.hear[1] = sq.hear[2] = sq.hear[3] = 0;
+    sq.hear_t = 0;
+}
+static void hear_step(void)
+{
+    const step_t *s = ss();
+    int i;
+    hear_off();
+    sq.hint_t = plat_ms();
+    if (seq_playing() || seq_recording() || eng_latched() || eng_get(P_ARO) || eng_global()->chord || !(s->flags & ST_ON))
+        return;
+    for (i = 0; i < 4; i++)
+        if (s->note[i]) {
+            sq.hear[i] = (uint8_t)clamp(s->note[i] + sp()->trans - 64, 1, 127);
+            eng_note(sq.hear[i], s->vel);
+        }
+    sq.hear_t = plat_ms() | 1u;
+}
+/* OCT- on SEQUENCE: the step in hand taken out, whole; OCT+: the last one taken out put back */
+static int step_cut(char *what)
+{
+    int i, n = 0;
+    step_t *s = ss();
+    if (!(s->flags & ST_ON) || !s->note[0])
+        return 0;
+    for (i = 0; i < 4; i++)
+        n += s->note[i] != 0;
+    what[0] = 0;
+    if (n == 1)
+        note_name(s->note[0], what);
+    else
+        scat(what, "CHORD");
+    if (sq.ncut == 16) {
+        for (i = 0; i < 15; i++)
+            cuts[i] = cuts[i + 1];
+        sq.ncut = 15;
+    }
+    cuts[sq.ncut].s = *s;
+    cuts[sq.ncut].pat = (uint8_t)seq_cur();
+    cuts[sq.ncut++].at = (uint8_t)seq_cursor;
+    hear_off();
+    seq_step_clear(seq_cursor);
+    sq_changed();
+    return 1;
+}
+static int step_uncut(void)
+{
+    int k, i, at;
+    for (k = sq.ncut - 1; k >= 0 && cuts[k].pat != seq_cur(); k--)
+        ;
+    if (k < 0)
+        return 0;
+    at = cuts[k].at;
+    if (at >= sp()->len || (sp()->s[at].flags & ST_ON))
+        return 0;
+    seq_cursor = at;
+    *ss() = cuts[k].s;
+    for (i = k, sq.ncut--; i < sq.ncut; i++)
+        cuts[i] = cuts[i + 1];
+    sq_changed();
+    hear_step();
+    return 1;
+}
+
 /* TUNE: an oscillator's COARSE and FINE as one knob in cents, five octaves each way without a step in it */
 #define TUNE_MAX 6000
 static int tune_get(int o) { return (eng_get(P_O1CRS + o * OSZ) - 64) * 100 + eng_get(P_O1FIN + o * OSZ) - 128; }
+static int tune_kept;                    /* the last turn of TUNE was recorded, all of it: a movement, not an edit */
 static void tune_put(int o, int c)
 {
     int id = P_O1CRS + o * OSZ, f = P_O1FIN + o * OSZ, s, was = eng_get(id), wasf = eng_get(f);
@@ -32,14 +109,15 @@ static void tune_put(int o, int c)
     eng_set(id, 64 + s);
     eng_set(f, 128 + c - s * 100);
     if (eng_get(id) != was)
-        seq_motion(id, was, eng_get(id));
+        tune_kept &= seq_motion(id, was, eng_get(id));
     if (eng_get(f) != wasf)
-        seq_motion(f, wasf, eng_get(f));
+        tune_kept &= seq_motion(f, wasf, eng_get(f));
 }
 static void tune_turn(int id, int d, int fast)             /* slowly two cents at a time; the longer it spins the wider it goes */
 {
     static int run;
     int o, step;
+    tune_kept = 1;
     run = fast ? run + 1 : 0;
     step = !fast ? 2 : run < 4 ? 20 : run < 10 ? 60 : 150;
     if (id < QO_ALL) {
@@ -194,11 +272,17 @@ static void q_turn(int id, int d, int fast)
         }
         sq.last = s->note[0];
         sq_changed();
+        hear_step();
         return;
     }
     v = clamp(v + d * (fast && hi - lo > 40 ? 5 : 1), lo, hi);
     switch (id) {
-    case QS_STEP: seq_cursor = v; return;
+    case QS_STEP:
+        if (v != seq_cursor) {
+            seq_cursor = v;
+            hear_step();
+        }
+        return;
     case QS_GATE:
         if (!v) {
             s->flags &= (uint8_t)~ST_ON;
@@ -228,8 +312,7 @@ static void q_turn(int id, int d, int fast)
     case QL_LANE: sq.lane = v; return;
     case QT_CLICK:
         seq_click = (uint8_t)v;
-        if (v)
-            sq.click_was = v;            /* what HOME + OCT+ turns back on */
+        set_t = plat_ms() | 1u;
         return;
     case QL_SMOOTH: p->smooth = (uint8_t)v; break;
     case QC_CHORD:
@@ -242,7 +325,14 @@ static void q_turn(int id, int d, int fast)
     case QL_VAL:                         /* below nothing: the step moves nothing again */
         if (p->lane_id[sq.lane] >= NP)
             return;
-        p->lane[sq.lane][seq_cursor] = (uint8_t)(d < 0 && v == 0 ? LN_NONE : clamp(v, PARAM[p->lane_id[sq.lane]].lo, clamp(PARAM[p->lane_id[sq.lane]].hi, 0, 254)));
+        {
+            uint8_t *l = &p->lane[sq.lane][seq_cursor];
+            int a = PARAM[p->lane_id[sq.lane]].lo, b = clamp(PARAM[p->lane_id[sq.lane]].hi, 0, 254), n = d * (fast && b - a > 40 ? 5 : 1);
+            if (*l == LN_NONE)
+                *l = (uint8_t)(d > 0 ? a : LN_NONE);
+            else
+                *l = (uint8_t)(*l + n < a ? LN_NONE : clamp(*l + n, a, b));
+        }
         break;
     default: sq.tool = v; return;
     }

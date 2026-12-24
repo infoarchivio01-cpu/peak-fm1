@@ -59,6 +59,14 @@ static const char *help_of(int id)
     return h ? h : "";
 }
 
+static const char *idle_of(int id)       /* why a control changes nothing now, 0 if it does */
+{
+    return (id == P_UDT && !eng_get(P_UNI)) ? "NOTHING YET: UNISON IS 1" :
+           (id == P_GLT || id == P_PRE) && !eng_get(P_GLO) ? "NOTHING YET: TURN GLIDE ON" :
+           (id == QC_INV || id == QC_OPEN) && !eng_global()->chord ? "NOTHING YET: CHOOSE A CHORD" :
+           id == G_BPM && eng_following() ? "THE TEMPO COMES IN BY MIDI CLOCK" : 0;
+}
+
 /* the sections in the order the sound goes through them, by their buttons */
 static const struct { uint8_t btn; const char *name, *says; } SEC[] = {
     {B_SEL, "SEL", "THE WAVES: WHERE IT STARTS"}, {B_EDIT, "EDIT", "THE FILTER AND THE MIX"}, {B_ENV, "ENV", "HOW IT STARTS AND FADES"}, {B_LFO, "LFO", "WHAT MOVES BY ITSELF"},
@@ -76,6 +84,53 @@ static void draw_map(void)               /* the band over the picture: where you
     }
     cv_blit(0, 34);
 }
+/* what the buttons do here and now, where it is not what they always do; two lines of it take turns on SEQUENCE */
+static const char *hint(const page_t *p, const char **right)
+{
+    if (sq.ask) {
+        *right = "";
+        return "";
+    }
+    if (ui.btn >> B_HOME & 1u && !ui.home_used && ui.page) {
+        *right = "";
+        return "LET GO: THE HOME PAGE";
+    }
+    if (seq_recording()) {
+        *right = seq_playing() ? "OCT+: UNDO IT ALL" : "OCT-: A STEP BACK";
+        return seq_playing() ? "HOLD OCT-: ERASE" : "OCT+: LEAVE A REST";
+    }
+    switch (p->gx) {
+    case GX_ROLL:                        /* three lines in turn; the one for the step in hand first, whenever it changes */
+        switch ((plat_ms() - sq.hint_t) / 3000u % 3u) {
+        case 0:
+            if (sq.ncut && cuts[sq.ncut - 1].pat == seq_cur())
+                *right = "OCT+: PUT IT BACK";
+            if (ss()->flags & ST_ON && ss()->note[0])
+                return "OCT-: REMOVE THIS NOTE";
+            if (sq.ncut && cuts[sq.ncut - 1].pat == seq_cur())
+                return "KNOB 1: ANOTHER STEP";
+            break;
+        case 1:
+            if (seq_used(0))
+                return "HOME + OCT-: EMPTY IT ALL";
+            break;
+        default:;
+        }
+        break;
+    case GX_TOOL: return sq.dirty ? "TO KEEP IT: SAVE ON ANOTHER PAGE" : "HERE, SAVE RUNS THE TOOL";
+    case GX_ARP: return eng_get(P_ARO) ? "PRESS ARP: OFF" : "PRESS ARP: ON";
+    default:;
+    }
+    if (p->btn == B_SEQ && sq.dirty)
+        return "PRESS SAVE TO KEEP IT";
+    return p->gx == GX_ROLL ? "REC: PLAY YOUR OWN NOTES" : p->gx == GX_TRIG ? "HOLD A STEP, TURN A KNOB" : 0;
+}
+static uint32_t hint_state(void)         /* changes when the line has to be drawn again */
+{
+    const page_t *p = &PAGE[ui.page];
+    return (uint32_t)seq_recording() | (uint32_t)seq_playing() << 1 | (uint32_t)(sq.dirty != 0) << 2 | (uint32_t)eng_get(P_ARO) << 3 |
+           (p->gx == GX_ROLL ? (plat_ms() - sq.hint_t) / 3000u % 3u : 0u) << 4 | (uint32_t)sq.ask << 6 | (uint32_t)(ui.btn >> B_HOME & 1u && !ui.home_used) << 8 | (uint32_t)sq.ncut << 9;
+}
 static void draw_help(void)              /* the band under it: what the knob in hand does, or what the section is for */
 {
     const page_t *p = &PAGE[ui.page];
@@ -84,14 +139,16 @@ static void draw_help(void)              /* the band under it: what the knob in 
     if (p->gx == GX_SAVE) {
         cv_text(8, 1, &FONT_XS, "PRESETS: ANOTHER PLACE", K_LABEL);
         rtext(232, 1, &FONT_XS, "HOME: CANCEL", K_LABEL);
-    } else if (ui.touched >= 0) {
-        cv_text(8, 1, &FONT_XS, help_of(card_id(ui.touched)), K_TEXT);
+    } else if (ui.touched >= 0 && !(p->gx == GX_ROLL && card_id(ui.touched) == QS_STEP) && !sq.ask) {
+        const char *w = idle_of(card_id(ui.touched));
+        cv_text(8, 1, &FONT_XS, w ? w : help_of(card_id(ui.touched)), w ? K_LAMP : K_TEXT);
     } else {
+        const char *right = sq.ask || (p->gx == GX_TOOL && sq.dirty) ? "" : "SELECT: MORE", *h = hint(p, &right);
         for (i = 0; i < NSEC && SEC[i].btn != p->btn; i++)
             ;
-        if (i < NSEC)
-            cv_text(8, 1, &FONT_XS, SEC[i].says, K_LABEL);
-        rtext(232, 1, &FONT_XS, "SELECT: MORE", K_STEEL);
+        if (h || i < NSEC)
+            cv_text(8, 1, &FONT_XS, h ? h : SEC[i].says, h && (seq_recording() || (p->btn == B_SEQ && sq.dirty)) ? K_LAMP : K_LABEL);
+        rtext(232, 1, &FONT_XS, right, seq_recording() ? K_LAMP : K_STEEL);
     }
     cv_blit(0, 149);
 }

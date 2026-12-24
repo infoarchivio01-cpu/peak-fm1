@@ -29,6 +29,7 @@ enum { SC_OFF, SC_MAJOR, SC_MINOR, SC_DORIAN, SC_PHRYG, SC_MIXO, SC_HARM, SC_PEN
 enum { TL_RANDOM, TL_CLEAR, TL_COPY, TL_PASTE, TL_DOUBLE, TL_LEFT, TL_RIGHT, TL_UP, TL_DOWN, TL_REVERSE, TL_NOMOTION, TL_UNDO, NTOOL };
 
 extern pat_t seq_pats[NPAT];
+int seq_holds(int note);                 /* audio: a note of its own that sounds now */
 void seq_init(void);                     /* the factory patterns */
 void seq_forget(void);                   /* the simulator only: a restart */
 void seq_check(pat_t *p);                /* a pattern from the flash: every value in its range */
@@ -42,9 +43,11 @@ void seq_select(int i);                  /* at once when stopped, else at the pa
 int seq_step(void);                      /* the step sounding, -1 stopped */
 extern volatile int seq_cursor;          /* the step being edited, or recorded next while stopped */
 void seq_rest(void);                     /* step recording: a silent step, on to the next */
-void seq_motion(int id, int was, int v); /* a knob turned: recorded, or the value a lane returns to */
+int seq_motion(int id, int was, int v);  /* a knob turned: 1 recorded; else the value a lane returns to, and an edit */
 void seq_tool(int tool);                 /* main: do TL_* to the current pattern */
 void seq_undo(void);                     /* main: back to before the last take or tool; again: forward */
+void seq_step_clear(int i);              /* main: one step of the current pattern emptied */
+int seq_used(int before);                /* the steps in use of the current pattern (or as UNDO has it): 0, nothing in it */
 int seq_undo_of(void);                   /* the pattern that would change, -1 none */
 void seq_erase(int on);                  /* live recording: the steps that pass are emptied */
 extern volatile uint8_t seq_click;       /* what the metronome counts for: 0 never, 1 recording, 2 always */
@@ -59,7 +62,8 @@ void seq_base(uint8_t *p);               /* the patch as it is without the lanes
 void seq_run(float adv);                 /* the clock's ticks since the last look */
 int seq_trans(int note, int vel);        /* a key; vel 0 lets go. 1: it moved the pattern, and does not sound */
 void seq_key(int note, int vel);         /* a note played: recorded if REC is on */
-void seq_loaded(void);                   /* a new patch: its values are the lanes' base now */
+void seq_loaded(const uint8_t *v);       /* a new patch: its values are the lanes' base now */
+void seq_nokeys(void);                   /* no key is down any more: nothing waits for one to be let go */
 void seq_transport(uint32_t st);         /* MIDI start, continue, stop */
 void eng_seq_on(int note, int vel, int slide);
 void eng_seq_off(int note);

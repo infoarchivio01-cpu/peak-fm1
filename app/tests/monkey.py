@@ -6,10 +6,11 @@ def note(n, on): d.out.send(mido.Message("note_on" if on else "note_off", note=n
 rec = subprocess.Popen(["build/rec", "PEAK FM-1", f"build/mk{seed}.f32", str(secs + 6)], stdout=subprocess.PIPE, text=True); d.wait(1); end = time.time() + secs - 1; last = ""; xs = x0["ldxr"]; late = []
 while time.time() < end:
     did += 1; w = R.random()
-    if w < .52: e = R.choice(["ALGO", "K1", "K2", "K3", "K4", "K1", "K2", "K3", "K4"]); n = R.choice([-1, 1]) * R.choice([1, 1, 2, 5, 20, 60]); last = f"{e} {n}"; d.turn(e, n, .004)
+    if w < .52 and any(v[0] in ("CLOCK", "MIDI CH", "TEMPO") for v in panel._st()["k"].values()): d.tap("HOME"); last = "HOME"      # the settings keep themselves: not touched
+    elif w < .52: e = R.choice(["ALGO", "K1", "K2", "K3", "K4", "K1", "K2", "K3", "K4"]); n = R.choice([-1, 1]) * R.choice([1, 1, 2, 5, 20, 60]); last = f"{e} {n}"; d.turn(e, n, .004)
     elif w < .66: last = "SELECT"; d.turn("SELECT", R.choice([-1, 1, 1, 2]))
     elif w < .72: last = "PRESET"; d.turn("PRESET", R.randint(-9, 12), .01)
-    elif w < .75: i = R.randrange(175); last = f"program {i}"; pc(i)
+    elif w < .75: i = R.randrange(215); last = f"program {i}"; pc(i)
     elif w < .87:
         b = R.choice([x for x in BTN if x != "SAVE"]); last = b
         if b == "HOME" and R.random() < .6: d.press("HOME"); b2 = R.choice(["GLO", "EDIT", "ARP", "SEQ", "PLAY", "REC"]); last += "+" + b2; d.tap(b2); d.release("HOME")

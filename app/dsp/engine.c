@@ -26,11 +26,12 @@ enum { E_OFF, E_ATT, E_HOLD, E_DEC, E_REL };
 typedef struct { uint8_t st; float v, h; } env_t;
 typedef struct { float ca, cd, cr, sus, hold, vel; int rep; } envc_t;
 typedef struct {
+    uint8_t gl;                          /* how it moves to its pitch: 0 at once, 1 as GLIDE says now, 2 the sequencer's slide */
     uint8_t on, act, uix;                /* a key holds it; it sounds; its place in the unison */
     uint8_t note;
     uint32_t age;
     float vel, rnd, press, press_to;
-    float pitch, target, glide, udet, pan;
+    float pitch, target, udet, pan;      /* udet: its place in the unison, -1..1 */
     uint32_t ph[3], pa[3], pb[3];        /* the oscillators and their two density copies */
     float hb[3][2];                      /* the oscillators' treble filters */
     float o3[CR];                        /* osc 3's last tick, for FM into osc 1 */
@@ -55,7 +56,7 @@ static struct {
     int fsh, f24;
     float frq, res, ovd, fea, fe1, fl1, fo3, key, fpd, fdv;
     envc_t e[3];
-    float linc[2], lslew[2], lfade[2], glide_c, slide_c, tun[3];
+    float linc[2], lslew[2], lfade[2], glide_c, slide_c, udt, tun[3];
     int fixed[3];
     int ltyp[2], lcom[2], lfmd[2];
     float g34[2];                        /* LFO 3 and 4 */
@@ -71,6 +72,7 @@ static struct {
     uint32_t seed, age, rr;
     int last, edits;
     volatile int loading;
+    volatile uint8_t wait;               /* the patch is on its way (eng_hold): quiet, what comes waits */
     uint8_t latch, sustain;
 } S = {.seed = 0x1234567u, .expr = 1.0f};
 /* each voice's own calibration: how far its oscillators and filter sit from true (DIVERGE, FLT DIV) */
@@ -188,6 +190,7 @@ static void cook(void)
     }
     C.slide_c = 1.0f - fm_expf(-3.0f * TICK_S / (0.002f * fm_exp2f((float)P[P_GLT] * 0.1f)));
     C.glide_c = P[P_GLO] ? C.slide_c : 1.0f;
+    C.udt = un(P_UDT) * un(P_UDT) * 0.75f;
     C.spread = un(P_USP);
     C.nslot = C.uses_fm = 0;
     for (i = 0; i < NSLOT; i++) {
@@ -614,7 +617,7 @@ PLAT_RAM_CODE static void voice_tick(voice_t *v, int vi, int tick, float *ol, fl
         return;
     }
     /* pitch */
-    v->pitch += (v->target - v->pitch) * v->glide;
+    v->pitch += (v->target - v->pitch) * (!v->gl ? 1.0f : v->gl == 1u ? C.glide_c : C.slide_c);
     if ((tick & 3) == 0 && C.drift > 0.0f)
         for (k = 0; k < 3; k++) {        /* DRIFT: each oscillator wanders on its own */
             if (fm_fabsf(v->drift_to[k] - v->drift[k]) < 0.05f)
@@ -622,7 +625,7 @@ PLAT_RAM_CODE static void voice_tick(voice_t *v, int vi, int tick, float *ol, fl
             v->drift[k] += (v->drift_to[k] - v->drift[k]) * 0.0016f;
         }
     for (k = 0; k < 3; k++) {
-        float p = (C.fixed[k] ? 0.0f : v->pitch + C.bend * 2.0f) + C.tune + v->udet + C.base[k] + d[D_PITCH] + d[D_P1 + k] + C.e2p[k] * e2 + C.l2p[k] * lfo[1] +
+        float p = (C.fixed[k] ? 0.0f : v->pitch + C.bend * 2.0f) + C.tune + v->udet * C.udt + C.base[k] + d[D_PITCH] + d[D_P1 + k] + C.e2p[k] * e2 + C.l2p[k] * lfo[1] +
                   C.div * DIVP[vi][k] + C.drift * v->drift[k];
         float f = 440.0f * fm_exp2f((fm_clampf(p, -20.0f, 134.0f) - 69.0f) * (1.0f / 12.0f));
         inc[k] = (uint32_t)(int32_t)(fm_minf(f, 19500.0f) * (TWO32 / SR));
@@ -743,17 +746,17 @@ static void voice_start(int vi, int note, float vel, int u, int nu, int amp_trig
 {
     voice_t *v = &V[vi];
     int k, was = v->act;
-    float c = nu > 1 ? 2.0f * (float)u / (float)(nu - 1) - 1.0f : 0.0f, det = un(P_UDT);
-    v->udet = c * det * det * 0.75f;
+    float c = nu > 1 ? 2.0f * (float)u / (float)(nu - 1) - 1.0f : 0.0f;
+    v->udet = c;
     v->pan = nu > 1 ? (u & 1 ? fm_fabsf(c) : -fm_fabsf(c)) : (vi & 1 ? 0.75f : -0.75f);
     v->note = (uint8_t)note;
     v->uix = (uint8_t)u;
     v->vel = vel;
     v->target = (float)note;
-    v->glide = !gliding ? 1.0f : slide_now ? C.slide_c : C.glide_c;
+    v->gl = !gliding ? 0 : slide_now ? 2 : 1;
     if (P[P_GLO] && P[P_PRE] != 64) {    /* PREGLIDE: each note arrives from its own interval */
         v->pitch = (float)note + (float)P[P_PRE] - 64.0f;
-        v->glide = C.glide_c;
+        v->gl = 1;
     } else if (gliding) {
         v->pitch = from;
     } else {
@@ -872,11 +875,12 @@ static void play_on(int note, int velo)
         stack[nstack].note = (uint8_t)note;
         stack[nstack++].vel = (uint8_t)velo;
         if (mode == VM_MONO2) {          /* each note its own voices, in turn */
-            for (i = 0; i < NV; i++)
-                V[i].on = 0;
             first = (int)(S.rr % (uint32_t)(voices_max() / nu)) * nu;
             S.rr++;
         }
+        for (i = 0; i < NV; i++)         /* the others end: the last note's, or those of a wider UNISON */
+            if (mode == VM_MONO2 || i < first || i >= first + nu)
+                V[i].on = 0;
         for (u = 0; u < nu; u++)
             voice_start(first + u, note, vel, u, nu, mode == VM_MONO2 || !legato, mode != VM_MONOLG || !legato, from,
                         (P[P_GLO] || slide_now) && S.age && (mode != VM_MONOLG || legato));
@@ -890,6 +894,10 @@ static void play_off(int note)
         for (i = 0; i < NV; i++)
             if (V[i].on && V[i].note == note)
                 V[i].on = 0;
+        for (i = k = 0; i < nstack; i++)     /* (held since a mono mode: not a key still down any more) */
+            if (stack[i].note != note)
+                stack[k++] = stack[i];
+        nstack = k;
         return;
     }
     for (i = k = 0; i < nstack; i++)
@@ -906,10 +914,13 @@ static void play_off(int note)
         for (i = 0; i < NV; i++)
             V[i].on = 0;
     } else if (V[S.last].note == note) { /* back to the key still held */
-        int nu = clamp(UNI_N[P[P_UNI]], 1, voices_max()), u;
+        int nu = clamp(UNI_N[P[P_UNI]], 1, voices_max()), u, base = P[P_VMD] == VM_MONO2 ? clamp(S.last - V[S.last].uix, 0, voices_max() - nu) : 0;
         float from = V[S.last].pitch;
+        for (i = 0; i < NV; i++)
+            if (i < base || i >= base + nu)
+                V[i].on = 0;
         for (u = 0; u < nu; u++)
-            voice_start(P[P_VMD] == VM_MONO2 ? S.last - V[S.last].uix + u : u, stack[nstack - 1].note, (float)stack[nstack - 1].vel * (1.0f / 127.0f), u, nu,
+            voice_start(base + u, stack[nstack - 1].note, (float)stack[nstack - 1].vel * (1.0f / 127.0f), u, nu,
                         0, 0, from, P[P_GLO]);
     }
 }
@@ -996,9 +1007,51 @@ static void arp_step(void)
     j = ord[k % A.num];
     arp_on(clamp(A.n[j].note + 12 * (k / A.num), 0, 127), A.n[j].vel);
 }
+/* ARP turned on or off under held keys: what they hold changes hands, so that letting go of them ends it. The sequencer's own
+ * notes stay as they are: it lets go of them itself */
+static uint8_t aro_was;
+static void arp_switched(void)
+{
+    int i, j, on = P[P_ARO] != 0;
+    if (on == aro_was)
+        return;
+    aro_was = (uint8_t)on;
+    if (!on) {                           /* the arpeggio's notes, held as a chord from here */
+        int n = A.num;
+        arp_stop_notes();
+        A.num = A.playing = 0;
+        for (i = 0; i < n; i++)
+            play_on(A.n[i].note, A.n[i].vel);
+        return;
+    }
+    A.num = A.playing = 0;
+    for (i = 0; i < nstack; i++)         /* one note at a time: the keys under the one that sounds too */
+        if (A.num < 16 && !seq_holds(stack[i].note)) {
+            A.n[A.num].note = stack[i].note;
+            A.n[A.num++].vel = stack[i].vel;
+        }
+    for (i = 0; i < NV; i++) {
+        if (!V[i].on || seq_holds(V[i].note))
+            continue;
+        V[i].on = 0;
+        for (j = 0; j < A.num && A.n[j].note != V[i].note; j++)
+            ;
+        if (j == A.num && A.num < 16) {
+            A.n[A.num].note = (uint8_t)V[i].note;
+            A.n[A.num++].vel = (uint8_t)clamp((int)(V[i].vel * 127.0f + 0.5f), 1, 127);
+        }
+    }
+    nstack = 0;
+}
 static void arp_run(float adv)                             /* adv: the clock's ticks since the last look */
 {
+    static float t_was = 6.0f;
     float t = (float)FX_TICKS[P[P_ARR]], sw = (float)P[P_ARW] * 0.02f;
+    if (t != t_was) {                    /* RATE turned: the step under way takes the new measure, or a slow one would hold it for seconds */
+        A.pos *= t / t_was;
+        A.len *= t / t_was;
+        t_was = t;
+    }
     if (!P[P_ARO] || !A.num) {
         arp_stop_notes();
         A.playing = 0;
@@ -1023,18 +1076,23 @@ static void arp_run(float adv)                             /* adv: the clock's t
 }
 
 /* the keys, from the panel or MIDI, to the arpeggiator or the voices */
-static void release_unheld(void)
+static int unheld(int n) { return !(phys[n >> 5] >> (n & 31) & 1u) && !seq_holds(n); }
+static void release_unheld(void)         /* the pedal or LATCH let go: what no key and no sequencer holds ends */
 {
     int i, k;
     for (i = k = 0; i < A.num; i++)
         if (phys[A.n[i].note >> 5] >> (A.n[i].note & 31) & 1u)
             A.n[k++] = A.n[i];
     A.num = k;
-    if (!P[P_ARO]) {
-        for (i = 0; i < NV; i++)
-            if (V[i].on && !(phys[V[i].note >> 5] >> (V[i].note & 31) & 1u))
-                play_off(V[i].note);
-    }
+    if (P[P_ARO])
+        return;
+    for (i = k = 0; i < nstack; i++)     /* one note at a time: those under it first, or they would sound again in turn */
+        if (!unheld(stack[i].note) || stack[i].note == V[S.last].note)
+            stack[k++] = stack[i];
+    nstack = k;
+    for (i = 0; i < NV; i++)
+        if (V[i].on && unheld(V[i].note))
+            play_off(V[i].note);
 }
 static void keys_down(int note, int vel)
 {
@@ -1071,14 +1129,12 @@ static void keys_up(int note)
     phys[note >> 5] &= ~(1u << (note & 31));
     if (S.latch || S.sustain)
         return;
-    if (P[P_ARO]) {
-        for (i = k = 0; i < A.num; i++)
-            if (A.n[i].note != note)
-                A.n[k++] = A.n[i];
-        A.num = k;
-        return;
-    }
-    play_off(note);
+    for (i = k = 0; i < A.num; i++)
+        if (A.n[i].note != note)
+            A.n[k++] = A.n[i];
+    if (k == A.num)                      /* not the arpeggiator's: a voice of its own, whatever ARP says now */
+        play_off(note);
+    A.num = k;
 }
 
 /* a key from the panel or MIDI: it moves the sequencer's pattern, or plays a note or a chord, recorded if REC is on */
@@ -1104,9 +1160,16 @@ int eng_chord(int root, int *n)
 }
 void eng_chord_learn(void)
 {
-    int i, lo = -1, k = 0;
+    int i, j, lo = -1, k = 0;
+    uint32_t m[4] = {phys[0], phys[1], phys[2], phys[3]};
+    for (j = 0; j < 10; j++)             /* the keys, not the chords they play now */
+        for (i = 0; i < chd[j].k; i++)
+            m[chd[j].n[i] >> 5] &= ~(1u << (chd[j].n[i] & 31));
+    for (j = 0; j < 10; j++)
+        if (chd[j].k)
+            m[chd[j].key >> 5] |= 1u << (chd[j].key & 31);
     for (i = 0; i < 128 && k < 4; i++)
-        if (phys[i >> 5] >> (i & 31) & 1u) {
+        if (m[i >> 5] >> (i & 31) & 1u) {
             if (lo < 0)
                 lo = i;
             G.mine[k++] = (uint8_t)(i - lo);
@@ -1121,7 +1184,9 @@ static void key_on(int note, int vel)
         return;
     k = G.chord ? eng_chord(note, n) : 1;
     if (k > 1) {
-        for (j = 0; j < 10 && chd[j].k; j++)
+        for (j = 0; j < 10 && !(chd[j].k && chd[j].key == note); j++)
+            ;                            /* the same key again: its place, not a second one */
+        for (j = j < 10 ? j : 0; j < 10 && chd[j].k && chd[j].key != note; j++)
             ;
         if (j < 10) {
             chd[j].key = (uint8_t)note;
@@ -1151,10 +1216,9 @@ static void key_off(int note)
                 for (a = 0; a < 10; a++)
                     for (b = 0; b < chd[a].k; b++)
                         still |= chd[a].n[b] == chd[j].n[i];
-                if (!still) {
-                    seq_key(chd[j].n[i], 0);
+                seq_key(chd[j].n[i], 0);         /* (step recording counts every one) */
+                if (!still)
                     keys_up(chd[j].n[i]);
-                }
             }
             return;
         }
@@ -1197,20 +1261,24 @@ void eng_seq_off(int note)
 }
 
 /* ------------------------------------------------------------------ clock --- */
-static struct { float acc, est; uint32_t since, quiet; int ext, armed; float ticks; uint32_t now, at[49]; int nat, pos, bar; volatile int took; } K = {.est = 1032.0f};    /* at: when the last ticks came, two beats of them */
+static struct { float acc, est; uint32_t since, quiet; int ext, armed; float ticks; uint32_t now, at[49]; int nat, pos, bar, onbar; volatile int took; } K = {.est = 1032.0f};    /* at: when the last ticks came, two beats of them */
 static void clock_run(int n)                               /* n frames went by -> the arpeggiator */
 {
     float adv;
     K.since += (uint32_t)n;
     K.now += (uint32_t)n;
     K.quiet += (uint32_t)n;
+    if (K.ext && !G.ext_clock) {         /* CLOCK turned to OWN: at once, at TEMPO */
+        K.ext = K.armed = 0;
+        K.ticks = 0.0f;
+    }
     if (K.ext && K.quiet > (uint32_t)(SR * 0.6f)) {
         K.ext = 0;                       /* the clock stopped: on at its last tempo, which is the synth's own from here */
         G.bpm = (uint16_t)clamp((int)(clk_bpm + 0.5f), 40, 240);
         K.took = 1;
     }
     if (K.ext) {
-        {                                /* only a change that is one moves what is synced to it: an echo must not waver */
+        if (K.nat > 1) {                                /* only a change that is one moves what is synced to it: an echo must not waver */
             float b = SR * 2.5f / K.est;
             if (fm_fabsf(b - clk_bpm) > 0.004f * clk_bpm)
                 clk_bpm = b;
@@ -1223,7 +1291,8 @@ static void clock_run(int n)                               /* n frames went by -
         clk_bpm = (float)G.bpm;
         adv = (float)n * clk_bpm * (24.0f / 60.0f / SR);
     }
-    K.bar = !K.ext || (adv > 0.0f && K.pos % 96 == 0);
+    K.bar = !K.ext || K.onbar;           /* a bar began among the ticks that came, wherever in the block */
+    K.onbar = 0;
     seq_run(adv);
     arp_run(adv);
 }
@@ -1267,6 +1336,7 @@ void eng_clock(uint32_t st)
         if (K.armed) {                   /* the first tick after Start is the downbeat itself: everything from its first step */
             K.armed = 0;
             K.pos = 0;
+            K.onbar = 1;
             K.ticks = 0.0f;
             A.playing = 0;
             S.ph12[0] = S.ph12[1] = S.ph34[0] = S.ph34[1] = 0;
@@ -1274,12 +1344,16 @@ void eng_clock(uint32_t st)
                 seq_transport(0xFAu);
         } else {
             K.ticks += 1.0f;
-            K.pos++;
+            if (++K.pos % 96 == 0)
+                K.onbar = 1;
         }
     } else if (st == 0xFAu) {
         K.armed = 1;
-    } else if (G.ext_clock == 2) {
-        seq_transport(st);
+    } else {
+        if (st == 0xFCu)
+            K.armed = 0;                 /* stopped before its first tick */
+        if (G.ext_clock == 2)
+            seq_transport(st);
     }
 }
 float eng_bpm_now(void) { return clk_bpm; }
@@ -1287,12 +1361,14 @@ float eng_bpm_now(void) { return clk_bpm; }
 /* ----------------------------------------------------------- events, MIDI --- */
 static volatile uint32_t evq[64];
 static volatile uint32_t evw, evr;
-static void ev_push(uint32_t e)
+static void ev_push(uint32_t e)          /* from the main loop, and from the audio while a patch loads: one at a time */
 {
+    uint32_t f = plat_lock();
     if (evw - evr < 64u) {
         evq[evw & 63u] = e;
         evw++;
     }
+    plat_unlock(f);
 }
 void eng_note(int note, int vel) { ev_push((uint32_t)clamp(note, 0, 127) | (uint32_t)clamp(vel, 0, 127) << 8); }
 void eng_pressure(int note, int v) { ev_push(1u << 16 | (uint32_t)clamp(note, 0, 127) | (uint32_t)clamp(v, 0, 127) << 8); }
@@ -1370,12 +1446,8 @@ static void control(uint32_t cc, uint32_t v)
     S.edits++;
 }
 
-void eng_midi(uint32_t st, uint32_t d1, uint32_t d2)
+static void midi_do(uint32_t st, uint32_t d1, uint32_t d2)
 {
-    if (S.loading && (st & 0xF0u) == 0x90u && d2) {        /* a patch is being made: the note waits with the panel's */
-        ev_push(d1 | d2 << 8);
-        return;
-    }
     switch (st & 0xF0u) {
     case 0x90u:
         if (d2)
@@ -1384,12 +1456,22 @@ void eng_midi(uint32_t st, uint32_t d1, uint32_t d2)
             key_off((int)d1);
         break;
     case 0x80u: key_off((int)d1); break;
-    case 0xA0u: press((int)d1, (int)d2); break;
+    case 0xA0u: key_press((int)d1, (int)d2); break;
     case 0xD0u: press(-1, (int)d1); break;
     case 0xB0u: control(d1, d2); break;
     case 0xE0u: S.bend = ((float)(d1 | d2 << 7) - 8192.0f) * (1.0f / 8192.0f); break;
     default:;
     }
+}
+/* while a patch is made everything waits, in the order it came: notes, pedal and controllers belong to the new one (audio only) */
+static uint32_t mq[64];
+static uint8_t mw, mr;
+void eng_midi(uint32_t st, uint32_t d1, uint32_t d2)
+{
+    if ((S.loading || S.wait || mw != mr) && (uint8_t)(mw - mr) < 64u)
+        mq[mw++ & 63u] = st | d1 << 8 | d2 << 16;
+    else
+        midi_do(st, d1, d2);
 }
 
 /* ----------------------------------------------------------------- render --- */
@@ -1479,14 +1561,19 @@ static inline float ceiling(float x)
 void eng_render(float *l, float *r, int n)
 {
     static float fade = 1.0f;
-    float xm[NFXD], ft = S.loading ? 0.0f : 1.0f;
+    float xm[NFXD], ft = S.loading || S.wait ? 0.0f : 1.0f;
     static int settle;                   /* after a new patch: its effects start in one block, its first note in a later one */
     int t, i;
-    if (S.loading)
+    if (S.loading || S.wait)
         settle = 2;
     else if (settle)
         settle--;
-    else
+    else {
+        arp_switched();
+        while (mr != mw) {
+            uint32_t e = mq[mr++ & 63u];
+            midi_do(e & 0xFFu, e >> 8 & 0xFFu, e >> 16);
+        }
         while (evr != evw) {
             uint32_t e = evq[evr & 63u];
             evr++;
@@ -1499,6 +1586,7 @@ void eng_render(float *l, float *r, int n)
             else
                 key_off((int)(e & 0xFFu));
         }
+    }
     cook();
     for (t = 0; t < n; t += SUB) {
         int two, m = n - t < SUB ? n - t : SUB;
@@ -1576,6 +1664,7 @@ eng_global_t *eng_global(void) { return &G; }
 void eng_panic(void)
 {
     int i;
+    uint32_t f = plat_lock();            /* a note let go in the middle of it would leave the count of keys wrong */
     for (i = 0; i < NV; i++)
         V[i].on = 0;
     A.num = A.ncur = A.playing = nstack = nphys = 0;
@@ -1584,9 +1673,11 @@ void eng_panic(void)
     for (i = 0; i < 10; i++)
         chd[i].k = 0;
     S.sustain = 0;
+    seq_nokeys();
+    plat_unlock(f);
 }
 
-void eng_hold(int on) { S.loading = on; }
+void eng_hold(int on) { S.wait = (uint8_t)on; }
 void eng_load(const uint8_t *p)
 {
     uint32_t t0 = plat_ms();
@@ -1607,8 +1698,9 @@ void eng_load(const uint8_t *p)
     for (i = 0; i < 3; i++)
         wt_use(i);
     tune_jump = 1;
-    seq_loaded();
+    seq_loaded(p);
     S.latch = P[P_ARL];
+    aro_was = P[P_ARO] != 0;
     C.frq = (float)P[P_FRQ] * (10.25f / 255.0f);
     C.res = un(P_RES);
     S.loading = 0;

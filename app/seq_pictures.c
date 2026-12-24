@@ -169,19 +169,55 @@ static void pic_tool(void)
     ctext(120, 72, &FONT_B, "PRESS SAVE TO DO IT", K_LAMP);
 }
 
+static void pic_ask(void)                /* HOME + OCT-, pressed once */
+{
+    char t[40] = "";
+    int n = seq_used(sq.ask == 2);
+    scopy(t, sq.ask == 1 ? "EMPTY PATTERN " : "NOTES BACK IN ", 24);
+    itoa10(seq_cur() + 1, t + 14);
+    scat(t, "?");
+    ctext(120, 4, &FONT_M, t, K_TEXT);
+    t[0] = 0;
+    itoa10(n, t);
+    scat(t, n == 1 ? " STEP WITH NOTES" : " STEPS WITH NOTES");
+    ctext(120, 34, &FONT_XS, t, K_LABEL);
+    cv_rect(8, 53, 224, 20, K_LAMP);
+    ctext(120, 55, &FONT_XS, "YES: PRESS OCT- AGAIN", K_BG);
+    ctext(120, 79, &FONT_XS, "NO: LET GO OF HOME", K_TEXT);
+}
+
+#define BAND_H (ui.page ? 96 : 88)       /* the picture's place: HOME's is lower */
+#define BAND_Y (ui.page ? 53 : 79)
+static void pic_metro(void)              /* HOME + OCT+: the metronome's three settings */
+{
+    static const char *const W[3][2] = {{"OFF", "SILENT"}, {"IN REC", "WHILE YOU RECORD"}, {"ALWAYS", "WHENEVER PLAY IS ON"}};
+    int i;
+    cv_begin(240, BAND_H, K_BG);
+    ctext(120, 2, &FONT_XS, "METRONOME", K_LABEL);
+    for (i = 0; i < 3; i++) {
+        int on = i == seq_click;
+        cv_rect(8 + i * 76, 20, 72, 22, on ? K_LAMP : K_DEEP);
+        ctext(44 + i * 76, 23, &FONT_B, W[i][0], on ? K_BG : K_LABEL);
+    }
+    ctext(120, 47, &FONT_XS, W[seq_click][1], K_TEXT);
+    ctext(120, 67, &FONT_XS, "FROM THE SPEAKER AND THE PHONES, NOT USB", K_LABEL);
+    cv_blit(0, BAND_Y);
+}
+
 static void pic_shift(void)              /* HOME held: what it does with the others */
 {
-    static const char *const R[8][2] = {{"PLAY", "OPEN FILTER"}, {"REC", "ECHO + HALL"}, {"SEQ", "LATCH"}, {"ARP", "TAP TEMPO"}, {"EDIT", "EDIT / ORIG."}, {"GLO", "RANDOM"}, {"OCT+", "CLICK"}, {"SAVE", "NEW PATCH"}};
+    static const char *const R[9][2] = {{"PLAY", "OPEN FILTER"}, {"REC", "ECHO + HALL"}, {"SEQ", "LATCH"}, {"ARP", "TAP TEMPO"}, {"SAVE", "NEW PATCH"},
+                                        {"EDIT", "EDIT / ORIG."}, {"GLO", "RANDOM"}, {"OCT+", "METRONOME"}, {"OCT-", "EMPTY SEQ"}};
     int i;
-    cv_begin(240, 88, K_BG);
-    cv_text(8, 0, &FONT_XS, "HOME AND", K_LABEL);
-    for (i = 0; i < 8; i++) {
-        int x = 8 + i / 4 * 116, y = 16 + i % 4 * 18;
+    cv_begin(240, BAND_H, K_BG);
+    cv_text(8, 2, &FONT_XS, "HOME AND:", K_LABEL);
+    for (i = 1; i < 10; i++) {
+        int x = 8 + i / 5 * 116, y = i % 5 * 18;
         cv_rect(x, y, 34, 16, K_DEEP);
-        ctext(x + 17, y + 2, &FONT_XS, R[i][0], K_LAMP);
-        cv_text(x + 40, y + 2, &FONT_XS, R[i][1], K_TEXT);
+        ctext(x + 17, y + 1, &FONT_XS, R[i - 1][0], K_LAMP);
+        cv_text(x + 40, y + 1, &FONT_XS, R[i - 1][1], K_TEXT);
     }
-    cv_blit(0, 79);
+    cv_blit(0, BAND_Y);
 }
 
 static void pic_tune(void)               /* the three oscillators on a ruler of ten octaves; white: the keys do not move it */

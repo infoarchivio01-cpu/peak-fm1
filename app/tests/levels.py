@@ -18,7 +18,7 @@ def play(i, lvl):
     mono = "VM_MONO" in body
     arp = "ARPG(" in body
     notes = "36" if cat == "BASS" else "40" if cat == "DRONE" else "48" if cat == "PERC" else "60" if mono else "48,51,55" if arp else "48,55,60,63"
-    secs, hold = (3, 2) if not arp and cat in ("BASS", "STAB", "KEYS", "LEAD", "PERC", "PLUCK", "POLY", "BELL", "SYNTH") else (8, 6) if cat in ("STRING", "FX", "ARP", "MOTION") else (12, 9)
+    secs, hold = (3, 2) if not arp and cat in ("BASS", "STAB", "KEYS", "LEAD", "PERC", "PLUCK", "POLY", "BELL", "SYNTH", "DETROIT") else (8, 6) if cat in ("STRING", "FX", "ARP", "MOTION") else (12, 9)
     f = f"build/lv{i}.wav"
     out = subprocess.run(["build/render", f, str(secs), notes, str(hold), str(i), *[f"LVL={split(lvl)[0]}", f"VCA={split(lvl)[1]}"]], capture_output=True, text=True).stdout
     w = wave.open(f); d = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32768

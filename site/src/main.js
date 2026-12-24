@@ -33,6 +33,8 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CH = {                             /* where each patch comes in, in seconds */
   ambient: [[0, "ALPENGLOW"], [8, "NORTH FACE"], [19, "HIGH CHOIR"], [29, "AURORA"], [39, "SNOWFALL"], [53, "CROWD GHOSTS"], [63, "DARK RIDGE"], [74, "INSECTARIUM"], [83, "SINE TEMPLE"], [96, "PURE LIGHT"]],
   techno: [[0, "NIGHT DRIVE"], [8, "DUB ENGINE"], [18, "ACID CLIMB"], [26, "TRANCE GATE"], [35, "TUNNEL"], [43, "MODULAR"], [52, "GLASS STAIRS"], [62, "DUB CHORD"], [67, "DETROIT"], [71, "REESE"], [76, "WAREHOUSE"], [77, "FM RAIN"]],
+  detroit: [[0, "NIGHT SHIFT"], [4, "CITY STRINGS"], [11, "FOUNDRY"], [13, "CHROME BASS"], [15.5, "WARM MACHINE"], [22.5, "BLUE HOUR"], [26.5, "TUNNEL STAB"], [30.5, "SATELLITE"], [35.5, "SUNDAY 6 AM"]],
+  ambtech: [[0, "HARBOUR FOG"], [9, "SLOW TRAIN"], [18, "PULSE DRIFT"], [27, "GHOST CHORD"], [34, "VELVET LOOP"], [41, "LOW ORBIT"], [51, "MOONLIT PIER"], [58, "AFTERGLOW"]],
   poly: [[0, "CHORUS POLY"], [3, "KALIMBA"], [5, "GLASS PLUCK"], [10, "STRING SECT"], [15, "VIBES"], [18, "SUPER SAW"], [22, "REED PIANO"], [25, "HOOVER"], [27, "WAVE WALK"], [35, "CHURCH BELL"], [40, "BERLIN"]],
   seq: [[0, "ACID LINE"], [11.6, "FM BELLS"], [16.6, "GLASS PLUCK"], [23.8, "BASIC DUB"], [33.4, "TITAN"]],
   loop: [[0, "WIND CHAPEL"], [1.4, "DUB CHORD"], [7.6, "WAREHOUSE"], [17, "GLASS PLUCK"]],

@@ -3,7 +3,7 @@
 PEAK turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer: three oscillators a voice with Shape, Vsync and
 Density, 16 wavetables, ring modulation and FM, a 12 / 24 dB multimode filter with drive before and after it, three AHDSR
 envelopes, four LFOs, a 16-slot matrix with two sources a slot, distortion, chorus, delay and a reverb with shimmer.
-A step sequencer plays any of them. It has 174 patches in 17 categories, an INIT patch and 32 places for your own: pads, ambient, textures, drones, motion, strings, poly, classic synths, keys, bells, plucks, leads, basses, arpeggios, stabs, percussion and effects.
+A step sequencer plays any of them. It has 214 patches in 19 categories, an INIT patch and 32 places for your own: pads, ambient, textures, drones, motion, strings, poly, classic synths, keys, bells, plucks, leads, basses, arpeggios, stabs, percussion, effects, and two of their own for Detroit and ambient techno.
 
 ## Your first patch
 
@@ -30,15 +30,20 @@ patches are never overwritten. While there is something to keep, SAVE is lit.
 | **PLAY** | Starts and stops the sequencer, with any patch, from any page |
 | **REC** | Records: live while the sequencer plays, step by step while it is stopped |
 | **SEQ** | The sequencer's pages, one after the other |
-| **ARP** | The arpeggiator, on and off |
-| **OCT-, OCT+** | The octave. Both together: back to 0 |
+| **ARP** | Turns the arpeggiator on and opens its page; pressed there, turns it off |
+| **SAVE** | Keeps what is in front of you: the patch, the patterns (on SEQ pages) or the settings (CLOCK and SETTINGS). On TOOLS it runs the tool |
+| **OCT-, OCT+** | The octave. Both together: back to 0. On SEQUENCE and SEQ STEP they take out the note in hand and put it back |
+| **HOME** | Alone, back to the patch. Held, it lists what it does with the other buttons; press one and you stay on the page you were on |
 | **HOME held + PLAY or REC** | ANIMATE 1 and 2, while held. 1 opens the filter; 2 floods the delay and the reverb |
 | **HOME held + SEQ** | LATCH: the chord or the arpeggio stays on. With an ANIMATE held, it locks that one |
 | **HOME held + SAVE** | A new patch, from one plain saw |
 | **HOME held + EDIT** | Your edit, or the patch as it was stored. If you turned PRESETS by mistake, it brings the edit back |
 | **HOME held + GLO** | RANDOM: a new sound of the current category |
 | **HOME held + ARP** | Tap tempo |
-| **HOME held + OCT+** | The metronome, on or off |
+| **HOME held + OCT+** | The metronome: while recording, always, off. From the speaker and the headphones, not over USB |
+| **HOME held + OCT-, twice** | Empties the pattern. The screen asks first, and letting go of HOME keeps it. On a pattern just emptied, brings its notes back |
+| **OCT- while recording** | Live: held, erases the steps that pass. Step by step: goes back a step |
+| **OCT+ while recording** | Live: takes the whole take back, and again brings it back. Step by step: leaves a rest |
 | **Pressing a key harder** | Opens the filter of that note |
 
 HOME's four knobs are macros that suit any patch: **TIMBRE** (the waveforms), **MOTION** (how much the LFOs do),
@@ -72,7 +77,9 @@ while one plays and it goes on with the new sound. With the arpeggiator on, the 
 - **Moving a pattern with the keys:** with KEYS on TRANSP, a key pressed while it plays transposes it. Middle C is where it was
   written. With KEYS on PLAY you play over it.
 - **Changing pattern** while one plays waits for its end.
-- **Keeping them:** press SAVE on one of the sequencer's pages.
+- **Emptying a pattern:** hold HOME and press OCT- twice. 
+- **Taking out one note:** on SEQUENCE, turn KNOB 1 to it (while the sequencer is stopped you hear it) and press OCT-. OCT+ puts it back, up to 16 of them.
+- **Keeping them:** press SAVE on one of the sequencer's pages other than TOOLS. Until then the screen says PRESS SAVE TO KEEP IT.
 - **With another clock:** it follows the tempo that comes in, over USB or the MIDI jack, and PLAY brings it in on the next bar. With CLOCK on
   TEMPO+SEQ (GLO, CLOCK page) Start and Stop drive it too. MIDI OUT on KEYS+SEQ, in SETTINGS, sends its notes over USB.
 
@@ -94,10 +101,13 @@ middle C, for drones and clashes against the notes you play; **SLOW** is seven o
 through FM or the ring modulator. OFF THE MAP, MUTANT, TITAN, TECTONIC, BROKEN MOTOR, IRON THROAT, METEOR and DEEP SPACE are built on it.
 
 **Chords from one key:** on the CHORD page (GLO, next page) a key plays a whole chord: fifths, minor, major, sevenths, ninths and others,
-with inversions. For a chord of your own, hold it down while you turn CHORD to MINE. The sequencer records the whole chord.
+with inversions. For a chord of your own, hold it down while you turn CHORD to MINE. The sequencer records the whole chord. It stays on when you change the patch, and HOME says CHORD while it does.
+
+**A knob that seems to do nothing** may wait for another: U-DETUNE for UNISON, the glide's time and PREGLIDE for GLIDE ON, INVERT and OPEN for a chord, TEMPO for the
+clock that comes in to stop (or CLOCK on OWN). The screen says so as you turn it.
 
 **Saving a patch:** press SAVE. KNOB 1 picks a letter, KNOB 2 changes it, KNOB 3 picks the category, PRESETS the place, SAVE
-stores it. HOME leaves without saving. **Saving the settings:** press SAVE on the SETTINGS page; the click is kept with them. **Erasing a patch:** press SAVE, choose its place with
+stores it. HOME leaves without saving. **The settings** (tempo, clock, MIDI, light, metronome) keep themselves two seconds after you leave their page; SAVE on the SETTINGS page also makes PEAK start with the patch you have now. **Erasing a patch:** press SAVE, choose its place with
 PRESETS, turn KNOB 4 to ERASE and press SAVE again.
 
 ## With a computer

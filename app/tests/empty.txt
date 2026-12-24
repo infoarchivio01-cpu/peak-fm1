@@ -1,0 +1,130 @@
+# HOME + OCT-: a pattern emptied, asked first; kept if HOME is let go; its notes back; and what the screen says while recording
+wait 700
+# a factory pattern: once asks, HOME let go keeps it
+press HOME
+wait 500
+shot e0-home.png
+tap OCT-
+wait 80
+expect seqask 1
+expect octave 2
+shot e1-ask.png
+release HOME
+wait 80
+expect seqask 0
+expect sequsedsteps >3
+expect seqdirty 0
+shot e2-kept.png
+# twice empties it
+press HOME
+tap OCT-
+wait 60
+tap OCT-
+wait 80
+expect seqask 0
+expect sequsedsteps 0
+expect seqdirty 1
+shot e3-empty.png
+release HOME
+wait 60
+# twice more: the notes are back
+press HOME
+tap OCT-
+wait 60
+expect seqask 2
+shot e4-back.png
+tap OCT-
+wait 60
+release HOME
+expect sequsedsteps >3
+# another button answers no
+press HOME
+tap OCT-
+wait 40
+tap OCT+
+wait 40
+expect seqask 0
+release HOME
+expect sequsedsteps >3
+# a pattern never written has nothing to empty
+tap SEQ
+tap SEQ
+turn SELECT 1 40
+wait 40
+tap HOME
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+wait 60
+expect pat 15
+press HOME
+tap OCT-
+wait 40
+expect seqask 0
+release HOME
+# step by step: the hints
+tap SEQ
+tap HOME
+tap SEQ
+tap REC
+wait 60
+shot e5-step.png
+key 7 down 100
+wait 60
+key 7 up
+key 9 down 100
+wait 60
+key 9 up
+tap REC
+wait 60
+expect sequsedsteps 2
+shot e6-dirty.png
+wait 3000
+shot e7-dirty2.png
+# live, while it plays: HOME + OCT- does not erase the steps that pass, and twice empties it
+tap PLAY
+tap REC
+wait 100
+shot e8-live.png
+press HOME
+press OCT-
+wait 2300
+expect sequsedsteps 2
+release OCT-
+expect seqask 1
+tap OCT-
+wait 60
+expect sequsedsteps 0
+release HOME
+tap REC
+tap PLAY
+wait 60
+# saved empty
+tap SAVE
+wait 200
+expect seqdirty 0
+shot e9-saved.png
+# the pages with hints of their own
+tap ARP
+wait 60
+shot f1-arp.png
+tap ARP
+wait 60
+expect arp 0
+shot f2-arp-off.png
+tap SEQ
+turn SELECT 6 60
+wait 100
+shot f3-tools.png
+turn SELECT -4 60
+wait 100
+shot f4-stepkeys.png
+tap GLO
+turn SELECT 4 60
+wait 100
+shot f5-settings.png
+tap REC
+tap HOME
+wait 100
+shot f6-home-rec.png
+tap REC

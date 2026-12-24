@@ -21,7 +21,7 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BANK0, OBJ_BANK1, OBJ_BANK2, OBJ_BANK3, OBJ_
 #define APP_BACKUP_OBJS {OBJ_BANK0, OBJ_BANK1, OBJ_BANK2, OBJ_BANK3, OBJ_SEQ0, OBJ_SEQ1, OBJ_SEQ2, OBJ_SEQ3, OBJ_SETTINGS}
 #define APP_BACKUP_MAGIC 0x4B414550u     /* "PEAK" */
 #define APP_BACKUP_VERSION 1
-#define APP_BACKUP_WHAT "replaces all your patches"
+#define APP_BACKUP_WHAT "replaces your patches, patterns and settings"
 #define APP_BACKUP_BUF bank_ram
 int app_backup_playing(void);
 void app_backup_flush(void);

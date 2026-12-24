@@ -19,6 +19,8 @@ void eng_seq_out(int n, int v) { (void)n; (void)v; }
 static void w32(FILE *f, uint32_t v) { fputc(v, f); fputc(v >> 8, f); fputc(v >> 16, f); fputc(v >> 24, f); }
 static void w16(FILE *f, uint32_t v) { fputc(v, f); fputc(v >> 8, f); }
 
+uint32_t plat_lock(void) { return 0; }
+void plat_unlock(uint32_t f) { (void)f; }
 int main(int argc, char **argv)
 {
     static float l[ENG_MAXN], r[ENG_MAXN];

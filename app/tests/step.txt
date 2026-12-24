@@ -1,0 +1,94 @@
+# one note taken out and put back; HOME with another button keeps the page, alone goes home; the metronome's picture
+wait 700
+tap SEQ
+wait 60
+turn K1 3 60
+wait 60
+shot g0-step4.png
+expect sequsedsteps 10
+expect cursor 3
+tap OCT-
+wait 60
+expect sequsedsteps 9
+expect octave 2
+shot g1-removed.png
+turn K1 1 60
+wait 60
+tap OCT-
+wait 60
+expect sequsedsteps 9
+shot g1b-nonote.png
+tap OCT+
+wait 60
+expect sequsedsteps 10
+expect cursor 3
+shot g2-back.png
+tap OCT+
+wait 60
+expect sequsedsteps 10
+expect octave 2
+wait 3200
+shot g3-hint2.png
+# the step in hand is heard, and stops
+turn K1 -3 80
+wait 20
+expect voices >0
+wait 1500
+# HOME held: the list over the page, and the page is still there after a combination
+press HOME
+wait 500
+shot g4-list.png
+tap OCT+
+wait 100
+expect click 2
+shot g5-metro.png
+release HOME
+wait 100
+shot g6-after.png
+expect sequsedsteps 10
+wait 2000
+shot g6b-after.png
+tap OCT-
+wait 60
+expect sequsedsteps 9
+tap OCT+
+wait 60
+expect sequsedsteps 10
+# HOME + OCT- asks, no: the page it was asked on
+tap EDIT
+wait 60
+press HOME
+tap OCT-
+wait 60
+shot g7-ask.png
+release HOME
+wait 60
+shot g8-filter-again.png
+# OCT a moment before HOME, nearly together
+press OCT+
+wait 60
+press HOME
+wait 60
+expect click 0
+expect octave 2
+shot g9-metro-off.png
+release HOME
+release OCT+
+wait 60
+shot g10-filter-still.png
+# HOME alone: home, and the octave works there
+tap HOME
+wait 60
+shot g11-home.png
+tap OCT+
+wait 40
+expect octave 3
+tap OCT-
+wait 40
+expect octave 2
+press HOME
+tap OCT+
+release HOME
+wait 40
+expect click 1
+expect octave 2

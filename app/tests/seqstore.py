@@ -13,4 +13,4 @@ for chip in sys.argv[1:]:
     a = ram(chip, fl, "1500:REC,1560:REC^,1800:C4@100,1820:E4@90,2000:C4^,2010:E4^,2200:REC,2260:REC^,2600:SAVE,2660:SAVE^", "a")
     b = ram(chip, fl, "1500:HOME,1560:HOME^", "b")
     show = lambda r: r if isinstance(r, str) else f"step 1 notes {list(r[:4])} vel {r[4]} flags {r[7]}; step 2 notes {list(r[8:12])}"
-    print(chip, "| recorded:", show(a), "| after power off and on:", show(b), "| same:", a == b)
+    print(chip, "| recorded:", show(a), "| after power off and on:", show(b), "| same:", not isinstance(a, str) and a == b)

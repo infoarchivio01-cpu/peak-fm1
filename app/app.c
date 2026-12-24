@@ -6,9 +6,11 @@
  *   K1..K4   what the four cards show                         FX    effects         GLO   voice, clock, settings
  *   PLAY     the sequencer on / off, with any patch           REC   records: live while it plays, step by step when not
  *   SEQ      the sequencer's pages                            ARP   the arpeggiator on / off       SAVE  save
+ *   on SEQUENCE: OCT- takes out the step in hand, OCT+ puts it back. HOME alone acts as it is let go: with another button the page stays
  *   HOME held, and: PLAY  ANIMATE 1   REC  ANIMATE 2   SEQ  latch (hold)
  *                  ARP   tap tempo    SAVE  a new patch
  *                  EDIT edit / original   GLO  a random sound   OCT+  the metronome on / off
+ *                  OCT- twice  the pattern emptied; twice more, its notes back
  * Part of the unity build, after the platform: gfx.c and announce.c are in scope. */
 #include "fastmath.h"
 #include "peak.h"
@@ -52,7 +54,7 @@ static patch_t *user_at(int i) { return &bank[(i - preset_count()) / 8].p[(i - p
 static const char *name_of(int i) { return !is_user(i) ? preset_name(i) : user_at(i)->name[0] ? user_at(i)->name : "- EMPTY -"; }
 static int cat_of(int i) { return is_user(i) ? CAT_USER : preset_cat(i); }
 /* a user patch's own category, for the screen: kept with 32 added (0.9 kept a number of its own there: no category) */
-static int user_cat(int i) { int c = user_at(i)->cat - 32; return c >= 0 && c < CAT_USER ? c : CAT_USER; }
+static int user_cat(int i) { int c = user_at(i)->cat - 32; return c >= 0 && c < NCAT ? c : CAT_USER; }
 
 static void scopy(char *d, const char *s, int n)
 {
@@ -86,6 +88,7 @@ static char *itoa10(int v, char *b)
     return r;
 }
 
+static uint32_t set_t;                   /* a setting changed then and is not in the flash yet; 0: all kept */
 static void globals_apply(void)
 {
     eng_global_t *g = eng_global();
@@ -127,8 +130,13 @@ static volatile int program = -1;        /* a Program Change waiting for the mai
 
 static void midi_in(void)
 {
+    static uint8_t chan;
     uint32_t pkt;
     int port;
+    if (chan != set.chan) {              /* another channel: nobody lets go the notes and the pedal of the last one */
+        chan = set.chan;
+        eng_panic();
+    }
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
         if (st >= 0xF8u) {               /* one clock at a time: the cable's or the jack's, whichever was there first */
@@ -211,8 +219,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void eng_seq_out(int n, int v)            /* audio: a note of the sequencer, for the computer */
 {
-    if (set.keys == 2)
+    static uint32_t out[4];              /* the notes sent, to be let go whatever MIDI OUT says by then */
+    if (v ? set.keys == 2 : out[n >> 5] >> (n & 31) & 1u) {
+        out[n >> 5] = v ? out[n >> 5] | 1u << (n & 31) : out[n >> 5] & ~(1u << (n & 31));
         plat_midi_send((v ? 0x09u | 0x90u << 8 : 0x08u | 0x80u << 8) | (uint32_t)n << 16 | (uint32_t)v << 24, TO_USB);
+    }
 }
 void app_panic(void) { eng_panic(); }
 void app_overload(void) { eng_overload(); }
@@ -264,7 +275,8 @@ static const page_t PAGE[] = {
 
 static struct {
     int page, touched;                   /* the page; the card last turned, -1 none */
-    uint32_t touched_t, msg_until, load_at, home_t, tap_t, tap_ms, taps, dice, keys, btn, enc_t[NE], next_wave, next_scope;
+    uint32_t touched_t, msg_until, load_at, home_t, oct_t, metro_t, tap_t, tap_ms, taps, dice, keys, btn, keys_btn, enc_t[NE], next_wave, next_scope;
+    uint8_t home_used, oct_was, oct_did;  /* HOME was held for another button; what OCT did last: 1 the octave, 2 a step out, 3 a step back */
     char msg[2][24];
     int pend;                            /* the patch chosen, loading when the knob rests */
     uint8_t dirty_top, dirty_pic, dirty_cards, edited, lock[2], ani[2];
@@ -272,7 +284,9 @@ static struct {
     int8_t note[NKEYS];                  /* the note each held key plays (the octave may change under it) */
     int save_slot, save_pos, save_cat, save_del, guide, fresh;            /* del: SAVE empties the place instead */
     char save_name[NAME_LEN];
-    int edits;
+    int edits, oct_at;
+    uint8_t oct_fl;
+    uint32_t sent;                       /* the keys whose note went to the computer */
     uint32_t stepk;                      /* the keys held that are steps, not notes */
 } ui = {.touched = -1};
 
@@ -283,7 +297,7 @@ void app_say(const char *a, const char *b)
     char t[52];
     scopy(ui.msg[0], a ? a : "", 24);
     scopy(ui.msg[1], b ? b : "", 24);
-    ui.msg_until = plat_ms() + 1100u;
+    ui.msg_until = plat_ms() + 1500u;
     ui.dirty_top = 1;
     if (ann_on()) {
         scopy(t, ui.msg[0], 24);
@@ -385,8 +399,12 @@ static void turn(int id, int d, int fast)
         q_turn(id, d, fast);
         if (id < QO_TUNE1)
             sq.view_t = plat_ms();
-        else if (!(seq_playing() && seq_recording()))
+        else if (!tune_kept)
             ui.edited = 1;
+        return;
+    }
+    if (id == G_BPM && eng_following()) {
+        app_say("TEMPO COMES", "FROM MIDI CLOCK");
         return;
     }
     if (id >= G_BPM) {
@@ -395,6 +413,7 @@ static void turn(int id, int d, int fast)
         hi = GDEF[id - G_BPM].hi;
         step = fast && hi - lo > 60 ? 4 : 1;
         *g = (uint8_t)clamp(*g + d * step, lo, hi);
+        set_t = plat_ms() | 1u;
         globals_apply();
         return;
     }
@@ -408,8 +427,7 @@ static void turn(int id, int d, int fast)
         v = 64 - d * step;               /* a quick turn stops at the middle */
     lo = eng_get(id);
     eng_set(id, v + d * step);
-    seq_motion(id, lo, eng_get(id));     /* recorded as a movement when PLAY and REC are on */
-    if (!(seq_playing() && seq_recording()))
+    if (!seq_motion(id, lo, eng_get(id)))
         ui.edited = 1;
 }
 
@@ -431,6 +449,8 @@ static void load_now(int i)
     static uint8_t p[NP];
     if (ui.edited && !ui.fresh)
         put_aside();
+    if (ui.page == NPAGE - 1)            /* SAVE PATCH was about the sound that goes now */
+        ui.page = 0;
     ui.fresh = 0;
     cur = i;
     ui.pend = i;
@@ -468,10 +488,16 @@ static void choose(int i)                /* shown at once, loaded when the knob 
 static void save_begin(void)
 {
     int i, free_ = -1;
+    if (ui.pend != cur)
+        load_now(ui.pend);
     for (i = 0; i < NUSER && free_ < 0; i++)
         if (!user_at(preset_count() + i)->name[0])
             free_ = i;
-    ui.save_slot = is_user(cur) ? cur - preset_count() : free_ < 0 ? 0 : free_;
+    for (i = 0; is_user(cur) && i < NAME_LEN && edit.name[i] == user_at(cur)->name[i] && edit.name[i]; i++)
+        ;                                /* its own place, unless it is another sound by now (random, new) */
+    ui.save_slot = is_user(cur) && (i == NAME_LEN || edit.name[i] == user_at(cur)->name[i]) ? cur - preset_count() : free_ < 0 ? 0 : free_;
+    for (i = 0; i < NAME_LEN; i++)
+        ui.save_name[i] = 0;
     scopy(ui.save_name, edit.name[0] && edit.name[0] != '-' ? edit.name : "MY PATCH", NAME_LEN);
     ui.save_pos = ui.save_del = 0;
     ui.save_cat = is_user(cur) ? user_cat(cur) : preset_cat(cur);
@@ -512,10 +538,11 @@ static void save_commit(void)
     seq_base(u->p);                      /* the patch itself, not where a movement has taken it */
     bank[b].magic = BANK_MAGIC;
     if (plat_store_save((uint32_t)(OBJ_BANK0 + b), &bank[b], sizeof(bank_t)) == 0) {
+        if (lost_edit.at == cur)         /* (another patch's lost edit is still that) */
+            lost_edit.full = 0;
         cur = ui.pend = i;
         scopy(edit.name, u->name, NAME_LEN);
         ui.edited = 0;
-        lost_edit.full = 0;
         ui.page = 0;
         app_say("SAVED", u->name);
     } else {
@@ -533,6 +560,14 @@ static void banks_load(void)
                 bank[i].p[k].name[0] = 0;
     for (i = 0; i < NUSER; i++)
         user_at(preset_count() + i)->name[NAME_LEN - 1] = 0;
+}
+static int settings_store(void)          /* by SAVE on their page, and by themselves once they are left alone; the patch at power-on only by SAVE */
+{
+    if (held)
+        return -1;
+    set.rsv = (uint8_t)((seq_click ^ 1u) << 4 | 1u);
+    set_t = 0;
+    return plat_store_save(OBJ_SETTINGS, &set, sizeof set);
 }
 static void stored(void)                 /* everything the flash keeps, at the start and after a restore */
 {
@@ -572,9 +607,10 @@ void app_backup_restored(void)
 }
 
 /* HOME + EDIT: the patch as it was stored, and back to the edit; after another patch was chosen, the edit that was lost */
+static void go(int page);
 static void compare(void)
 {
-    if (ui.edited && !(ui.fresh && lost_edit.full)) {      /* (a new or random sound not touched yet: back to the work it took the place of) */
+    if (ui.edited && !(ui.fresh == 1 && lost_edit.full)) {      /* (a new or random sound not touched yet: back to the work it took the place of) */
         load_now(cur);
         app_say("ORIGINAL", "");
     } else if (lost_edit.full) {
@@ -593,29 +629,27 @@ static void compare(void)
 static void chance(void)                 /* HOME + GLO: a new sound of the current category */
 {
     PLAT_POOL static uint8_t p[NP], tmp[NP];
+    int fresh = !ui.edited ? 2 : ui.fresh ? ui.fresh : 1;                /* 1: it takes the place of work, 2: of a stored patch */
     if (ui.edited && !ui.fresh)
         put_aside();                     /* one random sound after another: the work before them stays the one kept */
-    else if (!ui.edited)
-        lost_edit.full = 0;
     preset_random(is_user(cur) && user_at(cur)->cat >= 32 ? user_at(cur)->cat - 32 : cat_of(cur), plat_ms() * 7919u + ++ui.dice, p, tmp);
     p[P_ARO] = eng_get(P_ARO);
     scopy(edit.name, "RANDOM", NAME_LEN);
     eng_load(p);
-    ui.edited = ui.fresh = 1;
+    ui.edited = 1;
+    ui.fresh = fresh;
     ui.edits = eng_edits();
-    dirty();
+    go(0);
     app_say("RANDOM", "SOUND");
 }
 static void blank(void)                  /* HOME + SAVE: a new patch from one plain saw, and the steps on the screen */
 {
-    int work = ui.edited && !ui.fresh;
-    if (ui.fresh)
-        ui.edited = 0;                   /* (nothing of one's own in it) */
-    else if (!work)
-        lost_edit.full = 0;
+    int fresh = !ui.edited ? 2 : ui.fresh ? ui.fresh : 1;
     load_now(preset_init());
     scopy(edit.name, "NEW PATCH", NAME_LEN);
-    ui.edited = ui.guide = ui.fresh = 1;
+    ui.edited = ui.guide = 1;
+    ui.fresh = fresh;
+    go(0);
     app_say("NEW", "PATCH");
 }
 static void tap(void)                    /* HOME + ARP: the tempo, from two taps on */
@@ -631,6 +665,7 @@ static void tap(void)                    /* HOME + ARP: the tempo, from two taps
     ui.tap_ms = ui.taps ? (ui.tap_ms * ui.taps + d) / (ui.taps + 1u) : d;
     ui.taps = ui.taps < 7u ? ui.taps + 1u : 7u;
     set.bpm = (uint8_t)clamp((int)((60000u + ui.tap_ms / 2u) / ui.tap_ms), GDEF[0].lo, GDEF[0].hi);
+    set_t = now | 1u;
     globals_apply();
     itoa10(set.bpm, t);
     app_say("TEMPO", t);
@@ -641,6 +676,8 @@ static void tap(void)                    /* HOME + ARP: the tempo, from two taps
 static void go(int page)
 {
     ui.page = page;
+    ui.metro_t = 0;
+    sq.hint_t = plat_ms();
     ui.touched = -1;
     dirty();
 }
@@ -668,6 +705,8 @@ static void octave(int o)
 {
     char t[4];
     o = clamp(o, 0, 4);
+    ui.oct_was = set.oct;
+    ui.oct_did = 1;
     set.oct = (uint8_t)o;
     t[0] = o < 2 ? '-' : '+';
     t[1] = (char)('0' + (o < 2 ? 2 - o : o - 2));
@@ -675,8 +714,67 @@ static void octave(int o)
     app_say("OCTAVE", o == 2 ? "0" : t);
 }
 
+/* HOME + OCT-: the pattern in hand emptied. Once asks, on the sequencer's own page; again, with HOME still held, does it; HOME
+ * let go keeps it (input()). On a pattern just emptied it asks to bring the notes back. */
+static void empty_pattern(void)
+{
+    char t[24] = "PATTERN ";
+    int i;
+    itoa10(seq_cur() + 1, t + 8);
+    if (!sq.ask)
+        sq.ask_from = ui.page;
+    if (PAGE[ui.page].gx != GX_ROLL) {
+        for (i = 0; PAGE[i].btn != B_SEQ; i++)
+            ;
+        go(i);
+    }
+    ui.dirty_pic = ui.dirty_cards = 1;
+    if (sq.ask && sq.ask_pat != seq_cur())
+        sq.ask = 0;                      /* the next one came in the meantime: asked again */
+    if (!sq.ask) {
+        sq.ask_pat = seq_cur();
+        sq.ask = seq_used(0) ? 1 : seq_used(1) ? 2 : 0;
+        if (sq.ask)
+            app_say(sq.ask == 1 ? "EMPTY IT?" : "NOTES BACK?", "OCT- AGAIN");
+        else
+            app_say(t, "IS EMPTY");
+        return;
+    }
+    if (sq.ask == 1)
+        seq_tool(TL_CLEAR);
+    else
+        seq_undo();
+    app_say(t, sq.ask == 1 ? "EMPTIED" : "IS BACK");
+    sq.ask = sq.ncut = 0;
+    sq_changed();
+}
+
+static void step_oct(int back)           /* OCT- and OCT+ on SEQUENCE, when nothing records */
+{
+    char t[12] = "";
+    if (!back) {
+        ui.oct_did = (uint8_t)(step_cut(t) ? 2u : 0u);
+        app_say(ui.oct_did ? "REMOVED" : "NO NOTE", ui.oct_did ? t : "HERE");
+    } else {
+        ui.oct_did = (uint8_t)(step_uncut() ? 3u : 0u);
+        if (ui.oct_did)
+            ss()->note[1] ? scat(t, "CHORD") : note_name(ss()->note[0], t);
+        app_say(ui.oct_did ? "PUT BACK" : "NOTHING", ui.oct_did ? t : "TO PUT BACK");
+    }
+    ui.touched = -1;
+    sq.hint_t = plat_ms();
+    ui.dirty_pic = ui.dirty_cards = 1;
+}
 static void press_btn(uint32_t k)
 {
+    if (k == B_OCTDN || k == B_OCTUP) {
+        ui.oct_t = plat_ms();
+        ui.oct_did = 0;
+    }
+    if (k != B_OCTDN)
+        sq.ask = 0;
+    if (k != B_HOME)
+        ui.home_used = 1;
     if (k != B_HOME && !(ui.btn >> B_HOME & 1u))
         ui.guide = 0;
     if (ui.btn >> B_HOME & 1u) {         /* HOME held */
@@ -688,17 +786,45 @@ static void press_btn(uint32_t k)
             blank();
             return;
         }
+        if (k == B_OCTDN) {
+            empty_pattern();
+            return;
+        }
         if (k == B_OCTUP) {              /* the metronome, on or off */
-            seq_click = seq_click ? 0 : sq.click_was ? sq.click_was : 1;
-            if (seq_click)
-                sq.click_was = seq_click;
-            app_say("CLICK", seq_click ? N_CLICK[seq_click] : "OFF");
+            seq_click = (uint8_t)((seq_click + 1) % 3);    /* while recording, while playing too, off */
+            if (seq_click && !seq_playing())
+                seq_beat = 2;                              /* as it sounds */
+            app_say("METRONOME", seq_click ? N_CLICK[seq_click] : "OFF");
+            set_t = ui.metro_t = plat_ms() | 1u;
+            ui.dirty_pic = 1;
             ui.dirty_cards = 1;
             return;
         }
     }
     switch (k) {
-    case B_HOME: ui.home_t = plat_ms(); go(0); break;
+    case B_HOME:                         /* home as it is let go, if no other button came (input()) */
+        ui.home_t = plat_ms();
+        ui.home_used = 0;
+        if ((ui.keys_btn >> B_OCTUP | ui.keys_btn >> B_OCTDN) & 1u && ui.home_t - ui.oct_t < 300u) {     /* OCT a moment before HOME: together */
+            int was = ui.keys_btn >> B_OCTUP & 1u ? B_OCTUP : B_OCTDN;
+            char t[12];
+            if (ui.oct_did == 1u)
+                set.oct = ui.oct_was;
+            else if (ui.oct_did == 2u)
+                (void)step_uncut();
+            else if (ui.oct_did == 3u)
+                (void)step_cut(t);
+            else if (ui.oct_did == 4u)
+                seq_undo();
+            else if (ui.oct_did >= 5u) {
+                seq_cursor = ui.oct_at;
+                if (ui.oct_did == 6u)
+                    ss()->flags = ui.oct_fl;
+            }
+            ui.btn |= 1u << B_HOME;
+            press_btn((uint32_t)was);
+        }
+        break;
     case B_SEL:
     case B_EDIT:
     case B_ENV:
@@ -769,22 +895,26 @@ static void press_btn(uint32_t k)
             if (sq.tool == TL_UNDO && seq_undo_of() >= 0)
                 sq.dirty |= 1u << seq_undo_of();
             seq_tool(sq.tool);
+            sq.ncut = 0;
             if (sq.tool != TL_COPY && sq.tool != TL_UNDO)
                 sq_changed();
             app_say("DONE", N_TOOL[sq.tool]);
+        } else if (PAGE[ui.page].gx == GX_CHORD) {
+            app_say("CHORD: ALL PATCHES", "NOT SAVED");
         } else if (PAGE[ui.page].btn == B_SEQ) {
             app_say("PATTERNS", seq_store() ? "NOT SAVED" : "SAVED");
         }
         else if (PAGE[ui.page].gx == GX_SET) {
             set.magic = SET_MAGIC;
             set.patch = (int16_t)(is_user(cur) ? cur - npatch() : cur);
-            set.rsv = (uint8_t)((seq_click ^ 1u) << 4 | 1u);
-            app_say("SETTINGS", !held && plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
+            app_say("SETTINGS", settings_store() == 0 ? "SAVED" : "FAILED");
         } else
             save_begin();
         break;
     case B_OCTDN:
         if (seq_recording() && !seq_playing()) {                 /* step recording: back a step, or a rest */
+            ui.oct_at = seq_cursor;
+            ui.oct_did = 5;
             seq_cursor = (seq_cursor + sp()->len - 1) % sp()->len;
             ui.dirty_pic = ui.dirty_cards = 1;
             break;
@@ -793,9 +923,16 @@ static void press_btn(uint32_t k)
             app_say("ERASE", "HOLD");
             break;
         }
+        if (PAGE[ui.page].gx == GX_ROLL) {
+            step_oct(0);
+            break;
+        }
         octave(ui.btn >> B_OCTUP & 1u ? 2 : set.oct - 1); break;
     case B_OCTUP:
         if (seq_recording() && !seq_playing()) {
+            ui.oct_at = seq_cursor;
+            ui.oct_fl = ss()->flags;
+            ui.oct_did = 6;
             seq_rest();
             break;
         }
@@ -803,7 +940,12 @@ static void press_btn(uint32_t k)
             if (seq_undo_of() >= 0)
                 sq.dirty |= 1u << seq_undo_of();
             seq_undo();
+            ui.oct_did = 4;
             app_say("UNDO", "");
+            break;
+        }
+        if (PAGE[ui.page].gx == GX_ROLL) {
+            step_oct(1);
             break;
         }
         octave(ui.btn >> B_OCTDN & 1u ? 2 : set.oct + 1); break;
@@ -828,7 +970,7 @@ static void save_turn(int k, int d)
         c = c == n ? 0 : c;
         ui.save_name[ui.save_pos] = CH[((c + d) % n + n) % n];
     } else if (k == EN_K3) {
-        ui.save_cat = clamp(ui.save_cat + d, 0, CAT_USER);
+        ui.save_cat = clamp(ui.save_cat + d, 0, NCAT - 1);
     } else if (k == EN_K4) {
         ui.save_del = d > 0;
         app_say(ui.save_del ? "ERASE" : "KEEP", ui.save_del ? user_at(preset_count() + ui.save_slot)->name[0] ? user_at(preset_count() + ui.save_slot)->name : "AN EMPTY PLACE" : "");
@@ -855,16 +997,18 @@ static void step_keys(uint32_t keys)
                 ui.dirty_cards = ui.dirty_pic = 1;
             }
         } else if (!(keys & bit) && (ui.stepk & bit)) {
+            int first = sq.hold >= 0 && sq.hold % 16 == i;
             ui.stepk &= ~bit;
-            if (sq.hold >= 0 && sq.hold % 16 == i) {
-                step_t *s = &sp()->s[sq.hold];
-                if (!sq.used) {
+            if (first || n < sp()->len) {
+                step_t *s = &sp()->s[first ? sq.hold : n];
+                if (!first || !sq.used) {
                     if (!s->note[0])
                         s->note[0] = (uint8_t)seq_quant(sp(), sq.last);
                     s->flags ^= ST_ON;
                     sq_changed();
                 }
-                sq.hold = -1;
+                if (first)
+                    sq.hold = -1;
                 sq.view_t = plat_ms();
                 ui.dirty_cards = ui.dirty_pic = 1;
             }
@@ -891,7 +1035,16 @@ static void input(void)
     int e;
     touch_poll();
     keys = touch_keys();
-    seq_erase(seq_recording() && seq_playing() && (btn >> B_OCTDN & 1u));
+    seq_erase(seq_recording() && seq_playing() && (btn >> B_OCTDN & 1u) && !(btn >> B_HOME & 1u));
+    if (sq.ask && !(btn >> B_HOME & 1u)) {
+        app_say(sq.ask == 1 ? "NOTHING ERASED" : "NOTHING CHANGED", "");
+        sq.ask = 0;
+        if (sq.ask_from != ui.page)
+            go(sq.ask_from);             /* where it was asked */
+        ui.dirty_pic = 1;
+    }
+    if (sq.hear_t && now - sq.hear_t > 260u)
+        hear_off();
     if (PAGE[ui.page].gx == GX_TRIG) {
         step_keys(keys);
         keys &= ~ui.stepk;               /* (a key held since another page still sounds, and is let go below) */
@@ -910,11 +1063,12 @@ static void input(void)
             ui.note[k] = (int8_t)n;
             ui.prs[k] = 0;
             eng_note(n, (int)(v ? v : 1u));
+            ui.sent = set.keys ? ui.sent | bit : ui.sent & ~bit;
             if (set.keys)
                 plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)n << 16 | (v ? v : 1u) << 24, TO_USB);
         } else if (!(keys & bit) && (ui.keys & bit)) {
             eng_note(ui.note[k], 0);
-            if (set.keys)
+            if (ui.sent & bit)
                 plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)ui.note[k] << 16, TO_USB);
         } else if ((keys & bit) && touch_pressure(k) != ui.prs[k]) {
             ui.prs[k] = touch_pressure(k);
@@ -923,8 +1077,20 @@ static void input(void)
                 plat_midi_send(0x0Au | 0xA0u << 8 | (uint32_t)ui.note[k] << 16 | (uint32_t)ui.prs[k] << 24, TO_USB);
         }
     }
+    ui.keys_btn = btn;
+    if ((btn >> B_HOME & 1u) && !(ui.btn >> B_HOME & 1u)) {               /* first, so that one that comes with it finds it held */
+        uint32_t with = btn & ~ui.btn;
+        press_btn(B_HOME);
+        ui.btn |= 1u << B_HOME;
+        if (ui.home_used)
+            ui.btn |= with & (1u << B_OCTUP | 1u << B_OCTDN);
+    } else if (!(btn >> B_HOME & 1u) && (ui.btn >> B_HOME & 1u)) {
+        if (!ui.home_used)
+            go(0);
+        ui.dirty_pic = ui.dirty_top = 1;
+    }
     for (k = 0; k < NB; k++)
-        if ((btn >> k & 1u) && !(ui.btn >> k & 1u))
+        if (k != B_HOME && (btn >> k & 1u) && !(ui.btn >> k & 1u))
             press_btn(k);
     for (k = 0; k < 2u; k++) {           /* ANIMATE is on while it is held, or locked by SEQ */
         uint32_t b = k ? B_REC : B_PLAY;
@@ -1153,6 +1319,8 @@ static void draw_top(void)
             cv_text(n, 9, &FONT_XS, t, K_LABEL);
             if (eng_get(P_ARO))
                 rtext(n -= 8, 9, &FONT_XS, "ARP", K_LAMP), n -= text_w(&FONT_XS, "ARP");
+            if (eng_global()->chord)
+                rtext(n -= 8, 9, &FONT_XS, "CHORD", K_LAMP), n -= text_w(&FONT_XS, "CHORD");
             if (eng_latched())
                 rtext(n -= 8, 9, &FONT_XS, "LATCH", K_LAMP), n -= text_w(&FONT_XS, "LATCH");
             if (seq_playing() || seq_recording())
@@ -1160,7 +1328,9 @@ static void draw_top(void)
         }
         cv_text(8, 27, text_w(&FONT_L, nm) <= 226 ? &FONT_L : &FONT_M, nm, K_TEXT);
         lamps(8, 68);
-        if (ui.edited)
+        if (seq_recording())
+            rtext(232, 63, &FONT_XS, seq_playing() ? "OCT- ERASE  OCT+ UNDO" : "OCT+ REST  OCT- BACK", K_LAMP);
+        else if (ui.edited)
             rtext(232, 63, &FONT_XS, "EDITED: PRESS SAVE", K_LAMP);
         else
             rtext(232, 63, &FONT_XS, "HOLD HOME: MORE", K_STEEL);
@@ -1487,7 +1657,7 @@ static void pic_text(int gx, int arg)
     scat(t, plat_cpu2_on() ? "2" : "1");
     cv_text(8, 24, &FONT_B, t, K_TEXT);
     cv_text(8, 46, &FONT_XS, "USB: STEREO AUDIO AND MIDI", K_LABEL);
-    cv_text(8, 66, &FONT_XS, "PRESS SAVE TO KEEP THESE SETTINGS", K_STEEL);
+    cv_text(8, 66, &FONT_XS, "THESE KEEP THEMSELVES. SAVE: START HERE", K_STEEL);
 }
 
 
@@ -1498,6 +1668,11 @@ static void draw_pic(void)
 {
     const page_t *p = &PAGE[ui.page];
     cv_begin(240, 96, K_BG);
+    if (sq.ask) {
+        pic_ask();
+        cv_blit(0, 53);
+        return;
+    }
     switch (p->gx) {
     case GX_WAVE: pic_wave(p->arg); break;
     case GX_FILT: pic_filter(); break;
@@ -1639,9 +1814,13 @@ void app_log(void (*line)(const char *t))
 void app_frame(void)
 {
     static int page_was = -1;
-    static uint32_t latch_was, pic_t, cards_t;
+    static int over_was;
+    int over;
+    static uint32_t latch_was, pic_t, cards_t, hint_was;
     uint32_t now = plat_ms(), v, i;
     int moving;
+    if (seq_cursor >= sp()->len)
+        seq_cursor = 0;
     input();
     speak(now);
     ann_tick(now);
@@ -1657,6 +1836,8 @@ void app_frame(void)
     }
     if (ui.pend != cur && now >= ui.load_at)
         load_now(ui.pend);
+    if (set_t && now - set_t > 2000u && PAGE[ui.page].gx != GX_SET && !held)
+        (void)settings_store();
     eng_poll();
     if ((v = (uint32_t)eng_took_tempo()) != 0u) {          /* TEMPO shows it, and turns on from there */
         set.bpm = (uint8_t)v;
@@ -1678,12 +1859,13 @@ void app_frame(void)
     if (eng_edits() != ui.edits) {       /* a controller from the computer moved something */
         ui.edits = eng_edits();
         ui.edited = 1;
+        ui.fresh = 0;
         if (now - cards_t > 60u) {
             cards_t = now;
             ui.dirty_cards = ui.dirty_pic = 1;
         }
     }
-    if (ui.msg_until && now >= ui.msg_until) {
+    if (ui.msg_until && now >= ui.msg_until && !sq.ask) {          /* (a question stays until it is answered) */
         ui.msg_until = 0;
         ui.dirty_top = 1;
     }
@@ -1711,10 +1893,17 @@ void app_frame(void)
         draw_top();
     }
     moving = ui.page == 0 ? 50 : PAGE[ui.page].gx == GX_LFO || PAGE[ui.page].gx == GX_ARP || PAGE[ui.page].btn == B_SEQ || PAGE[ui.page].arg == 3 ? 50 : PAGE[ui.page].gx == GX_VOICE || PAGE[ui.page].gx == GX_SET ? 200 : 0;
+    over = ui.btn >> B_HOME & 1u && !ui.home_used && !sq.ask && now - ui.home_t > 350u ? 1 : ui.metro_t && now - ui.metro_t < 1800u && !sq.ask ? 2 : 0;
+    if (over != over_was) {
+        over_was = over;
+        ui.dirty_pic = 1;
+    }
     if (ui.dirty_pic || (moving && now - pic_t >= (uint32_t)moving)) {
         ui.dirty_pic = 0;
         pic_t = now;
-        if (ui.page == 0 && ui.btn >> B_HOME & 1u && now - ui.home_t > 350u)
+        if (over == 2)
+            pic_metro();
+        else if (over)
             pic_shift();
         else if (ui.page == 0 && ui.guide)
             pic_guide();
@@ -1722,6 +1911,12 @@ void app_frame(void)
             draw_ridges();
         else
             draw_pic();
+    }
+    if (hint_state() != hint_was) {
+        hint_was = hint_state();
+        ui.dirty_cards = 1;
+        if (ui.page == 0)
+            ui.dirty_top = 1;
     }
     if (ui.dirty_cards) {
         ui.dirty_cards = 0;
@@ -1773,7 +1968,18 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "pat")) *got = seq_cur();
     else if (!strcmp(what, "step")) *got = seq_step();
     else if (!strcmp(what, "cursor")) *got = seq_cursor;
+    else if (!strcmp(what, "held")) {                      /* the notes held on, by a key or by mistake */
+        int lo;
+        for (*got = 0, lo = 0; lo < 128; lo += 27)
+            *got += __builtin_popcount(eng_sounding(lo) & 0x7FFFFFFu);
+    }
+    else if (!strcmp(what, "arpstep")) *got = eng_arp_step();
+    else if (!strcmp(what, "seqask")) *got = sq.ask;
+    else if (!strcmp(what, "sequsedsteps")) *got = seq_used(0);
     else if (!strcmp(what, "seqdirty")) *got = (int)sq.dirty;
+    else if (!strcmp(what, "von")) { int l; uint32_t m; for (*got = 0, l = 0; l < 128; l += 27) for (m = eng_sounding(l); m; m &= m - 1u) ++*got; }
+    else if (!strcmp(what, "vlow")) { int l, z; uint32_t m; *got = -1; for (l = 0; l < 128 && *got < 0; l += 27) if ((m = eng_sounding(l)) != 0) for (z = 0; z < 27; z++) if (m >> z & 1u) { *got = l + z; break; } }
+    else if (what[0] == 'p' && what[1] == 'x') { int a1 = 0, b1 = 0; sscanf(what + 3, "%d_%d", &a1, &b1); const step_t *q = &seq_pats[a1].s[b1]; *got = what[2] == 'g' ? q->gate : what[2] == 'n' ? q->note[0] : what[2] == 'o' ? q->flags & 1 : seq_pats[a1].lane[0][b1]; }
     else if (!strcmp(what, "len")) *got = sp()->len;
     else if (!strncmp(what, "sn", 2)) *got = sp()->s[atoi(what + 2)].note[0];      /* snK, soK, sgK, svK: step K's note, on, length, velocity */
     else if (!strncmp(what, "sc", 2)) { const step_t *q = &sp()->s[atoi(what + 2)]; *got = (q->note[0] != 0) + (q->note[1] != 0) + (q->note[2] != 0) + (q->note[3] != 0); }

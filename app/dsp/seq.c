@@ -17,7 +17,7 @@ static struct {
     int non;
     uint32_t rnd, changes, moves;
     uint8_t base[NLANE], before;         /* the parameters without their lanes; a knob's value before it was turned */
-    struct { uint8_t n, at; float t; } held[8];                /* a live recording's keys down */
+    struct { uint8_t n, at, pat; float t; } held[8];                /* a live recording's keys down */
     int skip;                            /* a step just recorded ahead: heard already, not again */
     float pre, beat;                     /* ticks left of the count before a recording; since the last beat */
     int nbeat, early;                    /* early: a first note played just before the count ended */
@@ -25,12 +25,18 @@ static struct {
     int tlane;                           /* the lane whose knob is in the hand, for tleft ticks more */
     float tleft;
     int nkeys;                           /* step recording: the keys down */
+    uint8_t snap, odd, quiet, mute;      /* the next write is a take's first (UNDO); swing's odd step; the lanes wait; the lanes a hand took over */
+    float T;                             /* the ticks of a step as it began */
     uint32_t taken[4];                   /* the keys down that move the pattern, not sounding */
 } Q = {.cue = -1, .step = -1, .skip = -1, .early = -1, .tlane = -1, .rnd = 0x51F15EEDu};
 PLAT_POOL static pat_t clip;             /* TOOLS' copy: one pattern */
 static uint8_t clip_full;
 PLAT_POOL static pat_t undo;
 static int8_t undo_at = -1;
+static void keep(void) { if (Q.snap) { Q.snap = 0; undo = seq_pats[Q.cur]; undo_at = (int8_t)Q.cur; } }
+static int ktr(const pat_t *p) { return p->keys == SK_TRANS ? Q.ktr : 0; }
+#define HELD_ON 100000.0f
+#define IS_SLID(x) ((x) > 50000.0f)
 volatile uint8_t seq_click = 1, seq_beat;
 
 static const uint16_t SCALE[NSC] = {0xFFF, 0xAB5, 0x5AD, 0x6AD, 0x5AB, 0x6B5, 0x9AD, 0x4A9, 0x295, 0x4E9, 0x555};      /* bit n: n semitones over the root */
@@ -66,6 +72,14 @@ int seq_shift(const pat_t *p, int n, int d)
 }
 
 /* ----------------------------------------------------------------- playing --- */
+int seq_holds(int note)
+{
+    int i;
+    for (i = 0; i < Q.non; i++)
+        if (Q.on[i].n == note)
+            return 1;
+    return 0;
+}
 static void off_all(void)
 {
     int i;
@@ -89,8 +103,15 @@ static void sound(int n, int vel, float ticks, int slide)
             Q.on[i] = Q.on[--Q.non];
             break;
         }
-    if (Q.non == 12)
-        return;
+    if (Q.non == 12) {
+        int k = 0;
+        for (i = 1; i < 12; i++)
+            if (Q.on[i].left < Q.on[k].left)
+                k = i;
+        eng_seq_off(Q.on[k].n);
+        eng_seq_out(Q.on[k].n, 0);
+        Q.on[k] = Q.on[--Q.non];
+    }
     eng_seq_on(n, vel, slide);
     eng_seq_out(n, vel);
     Q.on[Q.non].n = (uint8_t)n;
@@ -107,13 +128,13 @@ static float ticks_of(const pat_t *p, int gate)
 static void strike(const pat_t *p, int first)
 {
     const step_t *s = &p->s[Q.step];
-    int i, k, r = (int)ST_RAT(s->flags), shift = p->trans - 64 + Q.ktr, vel = s->vel, slide = Q.slid && first, was = Q.non;
+    int i, k, r = (int)ST_RAT(s->flags), shift = p->trans - 64 + ktr(p), vel = s->vel, slide = Q.slid && first, was = Q.non;
     uint8_t old[12];
     float t = ticks_of(p, s->gate);
     if (r > 1)
         t = fm_minf(t, Q.len / (float)r * 0.7f);
     if (s->flags & ST_SLIDE)
-        t = 1000.0f;                     /* until the next step comes */
+        t = HELD_ON;                     /* until the next step comes */
     if (p->mutate && first && rnd(100) < p->mutate) {      /* a variation, heard once and not kept */
         switch (rnd(4)) {
         case 0: shift += 12; break;
@@ -146,10 +167,12 @@ static void strike(const pat_t *p, int first)
 static void lanes(const pat_t *p)
 {
     int i;
+    if (Q.quiet)
+        return;
     if (Q.rec && Q.tlane >= 0 && Q.tleft > 0.0f && p->lane_id[Q.tlane] < NP)                 /* the hand on the knob wins over what is there */
         seq_pats[Q.cur].lane[Q.tlane][Q.step] = (uint8_t)clamp(eng_get(p->lane_id[Q.tlane]), 0, 254);
     for (i = 0; i < NLANE; i++)
-        if (p->lane_id[i] < NP && p->lane[i][Q.step] != LN_NONE) {
+        if (p->lane_id[i] < NP && p->lane[i][Q.step] != LN_NONE && !(Q.mute >> i & 1u)) {
             eng_set(p->lane_id[i], p->lane[i][Q.step]);
             Q.moves++;
         }
@@ -158,11 +181,11 @@ static void lanes(const pat_t *p)
 static void glide(const pat_t *p)
 {
     int i, to = p->dir == SD_FWD ? (Q.step + 1) % p->len : p->dir == SD_REV ? (Q.step + p->len - 1) % p->len : -1;
-    if (!p->smooth || to < 0 || Q.rec)
+    if (!p->smooth || to < 0 || Q.rec || Q.quiet)
         return;
     for (i = 0; i < NLANE; i++) {
         int id = p->lane_id[i], a, b;
-        if (id >= NP || PARAM[id].kind == K_ENUM)
+        if (id >= NP || PARAM[id].kind == K_ENUM || Q.mute >> i & 1u)
             continue;
         a = p->lane[i][Q.step];
         b = p->lane[i][to];
@@ -179,6 +202,7 @@ static void base_take(void)
     for (i = 0; i < NLANE; i++)
         Q.base[i] = p->lane_id[i] < NP ? eng_get(p->lane_id[i]) : 0;
     Q.based = 1;
+    Q.mute = 0;
 }
 static void base_back(void)
 {
@@ -190,10 +214,13 @@ static void base_back(void)
     Q.based = 0;
     Q.moves++;
 }
-void seq_loaded(void)
+void seq_loaded(const uint8_t *v)
 {
-    if (Q.play)
-        base_take();
+    const pat_t *p = &seq_pats[Q.cur];
+    int i;
+    for (i = 0; i < NLANE && Q.based; i++)
+        if (p->lane_id[i] < NP)
+            Q.base[i] = v[p->lane_id[i]];
 }
 void seq_base(uint8_t *out)
 {
@@ -210,11 +237,13 @@ static void enter(void)                  /* a step begins */
     const step_t *s = &p->s[Q.step];
     float T = (float)FX_TICKS[p->rate], sw = (float)p->swing * 0.02f;
     int heard = Q.skip == Q.step;
-    if (Q.erase && Q.rec) {
+    if (Q.erase && Q.rec && !heard) {
+        keep();
         seq_pats[Q.cur].s[Q.step].flags &= (uint8_t)~ST_ON;
         Q.changes++;
     }
-    Q.len = Q.count & 1 ? T * (2.0f - sw) : T * sw;
+    Q.T = T;
+    Q.len = Q.odd ? T * (2.0f - sw) : T * sw;
     Q.struck = 1;
     Q.nrat = (int)ST_RAT(s->flags);
     Q.skip = -1;
@@ -222,11 +251,17 @@ static void enter(void)                  /* a step begins */
     if (!(s->flags & ST_ON) || !(s->note[0] | s->note[1] | s->note[2] | s->note[3]) || heard || (s->prob < 100 && rnd(100) >= s->prob)) {
         int i;
         for (i = 0; i < Q.non; i++)      /* a slide into silence ends */
-            if (Q.on[i].left > 500.0f)
+            if (IS_SLID(Q.on[i].left))
                 Q.on[i].left = 0.0f;
         Q.nrat = 1;
         Q.slid = 0;
         return;
+    }
+    if (!Q.slid) {
+        int i;
+        for (i = 0; i < Q.non; i++)
+            if (IS_SLID(Q.on[i].left))
+                Q.on[i].left = 0.0f;
     }
     strike(p, 1);
     Q.slid = (s->flags & ST_SLIDE) != 0;
@@ -246,6 +281,8 @@ static void change(int i)                /* to another pattern, its lanes in pla
 {
     base_back();
     Q.cur = (uint8_t)i;
+    Q.snap = Q.rec;
+    Q.tlane = -1;
     base_take();
     begin();
 }
@@ -253,6 +290,7 @@ static void advance(void)
 {
     const pat_t *p = &seq_pats[Q.cur];
     int n = p->len;
+    Q.odd ^= 1u;
     if (++Q.count >= n) {                /* the pattern's end: the one asked for, the one it names, or itself */
         Q.count = 0;
         Q.reps++;
@@ -294,8 +332,10 @@ static void start(void)
 {
     Q.pre = 0.0f;
     if (Q.cue >= 0)
-        Q.cur = (uint8_t)Q.cue;
+        Q.cur = (uint8_t)Q.cue, Q.snap = Q.rec;
     Q.cue = -1;
+    Q.odd = 0;
+    Q.nkeys = 0;
     base_take();
     begin();
     Q.beat = 24.0f;                      /* the first step is a beat */
@@ -313,6 +353,7 @@ void seq_run(float adv)
             return;                      /* another's clock runs: in on its next bar */
         Q.want = 0;
         off_all();
+        base_back();
         Q.ktr = 0;
         if (!now && Q.rec && seq_click) {
             Q.play = 0;
@@ -335,8 +376,10 @@ void seq_run(float adv)
         base_back();
         Q.step = -1;
         if (Q.cue >= 0)
-            Q.cur = (uint8_t)Q.cue;
+            Q.cur = (uint8_t)Q.cue, Q.snap = Q.rec;
         Q.cue = -1;
+        for (i = 0; i < 8; i++)
+            Q.held[i].n = 0;
     }
     if (Q.pre > 0.0f) {
         beat(adv);
@@ -349,6 +392,17 @@ void seq_run(float adv)
     if (!Q.play)
         return;
     beat(adv);
+    {
+        float T = (float)FX_TICKS[seq_pats[Q.cur].rate], k = T / Q.T;
+        if (T != Q.T && Q.T > 0.0f) {
+            Q.T = T;
+            Q.pos *= k;
+            Q.len *= k;
+            for (i = 0; i < Q.non; i++)
+                if (!IS_SLID(Q.on[i].left))
+                    Q.on[i].left *= k;
+        }
+    }
     Q.tleft -= adv;
     for (i = 0; i < 8; i++)
         if (Q.held[i].n)
@@ -379,10 +433,8 @@ int seq_recording(void) { return Q.rec; }
 void seq_rec(int on)
 {
     int i;
-    if (on && !Q.rec) {                  /* what was there, for UNDO */
-        undo = seq_pats[Q.cur];
-        undo_at = (int8_t)Q.cur;
-    }
+    if (on != Q.rec)
+        Q.snap = (uint8_t)(on != 0);
     Q.rec = (uint8_t)(on != 0);
     Q.nkeys = 0;
     for (i = 0; i < 8; i++)
@@ -395,8 +447,8 @@ void seq_select(int i)
     i = clamp(i, 0, NPAT - 1);
     if (Q.play)
         Q.cue = (int8_t)(i == Q.cur ? -1 : i);
-    else
-        Q.cur = (uint8_t)i;
+    else if (i != Q.cur)
+        Q.cur = (uint8_t)i, Q.snap = Q.rec;
 }
 int seq_step(void) { return Q.play ? Q.step : -1; }
 uint32_t seq_changes(void) { return Q.changes; }
@@ -405,7 +457,7 @@ void seq_transport(uint32_t st)
 {
     if (st == 0xFAu || (st == 0xFBu && !Q.play))
         Q.want = 3u;
-    else if (st == 0xFCu && (Q.play || Q.pre > 0.0f))
+    else if (st == 0xFCu && seq_playing())
         seq_play(0);
 }
 
@@ -457,22 +509,48 @@ static void hold_on(int note, int at)
         if (!Q.held[i].n) {
             Q.held[i].n = (uint8_t)note;
             Q.held[i].at = (uint8_t)at;
+            Q.held[i].pat = Q.cur;
             Q.held[i].t = 0.0f;
             return;
         }
 }
 
+static int written(const pat_t *p, int note) { return clamp(note - (p->trans - 64) - (Q.play ? ktr(p) : 0), 1, 127); }
+static void let_go(int note)
+{
+    int i;
+    for (i = 0; i < 8; i++)
+        if (Q.held[i].n == note) {
+            pat_t *p = &seq_pats[Q.held[i].pat];
+            p->s[Q.held[i].at].gate = (uint8_t)gate_of(p, Q.held[i].t);
+            Q.held[i].n = 0;
+            Q.changes++;
+            return;
+        }
+}
+void seq_nokeys(void)
+{
+    int i;
+    if (Q.rec && !Q.play && Q.nkeys > 0)
+        seq_cursor = (seq_cursor + 1) % seq_pats[Q.cur].len;
+    Q.nkeys = 0;
+    for (i = 0; i < 8; i++)
+        Q.held[i].n = 0;
+}
 void seq_key(int note, int vel)
 {
     pat_t *p = &seq_pats[Q.cur];
-    int i;
     if (!Q.rec)
         return;
+    if (vel)
+        keep();
     if (Q.pre > 0.0f) {                  /* the count: only a note at its very end is meant, for the first step */
         if (vel && Q.pre < (float)FX_TICKS[p->rate] * 0.5f && Q.pre < 14.0f) {
             Q.early = first_step(p);
-            step_add(&p->s[Q.early], note, vel, 0);
+            step_add(&p->s[Q.early], written(p, note), vel, 0);
             hold_on(note, Q.early);
+        } else if (!vel) {
+            let_go(note);
         }
         return;
     }
@@ -483,20 +561,17 @@ void seq_key(int note, int vel)
                 at = p->dir == SD_REV ? (at + p->len - 1) % p->len : (at + 1) % p->len;
                 Q.skip = at;
             }
-            step_add(&p->s[at], note, vel, 0);
+            step_add(&p->s[at], written(p, note), vel, 0);
             hold_on(note, at);
         } else {
-            for (i = 0; i < 8; i++)
-                if (Q.held[i].n == note) {
-                    p->s[Q.held[i].at].gate = (uint8_t)gate_of(p, Q.held[i].t);
-                    Q.held[i].n = 0;
-                    Q.changes++;
-                }
+            let_go(note);
         }
         return;
     }
     if (vel) {                           /* stopped: a step a chord; all keys up, on to the next */
-        step_add(&p->s[seq_cursor], note, vel, Q.nkeys == 0);
+        if (seq_cursor >= p->len)
+            seq_cursor = 0;
+        step_add(&p->s[seq_cursor], written(p, note), vel, Q.nkeys == 0);
         Q.nkeys++;
     } else if (Q.nkeys > 0 && --Q.nkeys == 0) {
         seq_cursor = (seq_cursor + 1) % p->len;
@@ -505,38 +580,47 @@ void seq_key(int note, int vel)
 void seq_rest(void)
 {
     pat_t *p = &seq_pats[Q.cur];
+    keep();
+    if (seq_cursor >= p->len)
+        seq_cursor = 0;
     p->s[seq_cursor].flags &= (uint8_t)~ST_ON;
     seq_cursor = (seq_cursor + 1) % p->len;
     Q.changes++;
 }
-void seq_motion(int id, int was, int v)
+int seq_motion(int id, int was, int v)
 {
     pat_t *p = &seq_pats[Q.cur];
-    int i, k;
+    int i, k, at = Q.step;               /* read once: the audio may stop it meanwhile */
     Q.before = (uint8_t)was;
-    if (!Q.play || id >= NP || Q.step < 0)
-        return;
+    if (!Q.play || id >= NP || at < 0)
+        return 0;
     for (i = 0; i < NLANE && p->lane_id[i] != id; i++)
         ;
     if (!Q.rec) {                        /* turned by hand: where the lane returns to */
-        if (i < NLANE)
+        if (i < NLANE) {                 /* and it lets go of the knob until STOP, or it would turn it back at every round */
             Q.base[i] = (uint8_t)v;
-        return;
+            Q.mute |= (uint8_t)(1u << i);
+        }
+        return 0;
     }
+    if ((id >= P_GLT && id <= P_VMD) || (id >= P_ARO && id <= P_ARK))
+        return 0;                        /* how it is played is set, not moved: GLO's and the arpeggiator's are never recorded */
+    keep();
     if (i == NLANE) {                    /* a lane of its own, if one is free */
         for (i = 0; i < NLANE && p->lane_id[i] < NP; i++)
             ;
         if (i == NLANE)
-            return;
+            return 0;
         for (k = 0; k < NSTEP; k++)
             p->lane[i][k] = LN_NONE;
         Q.base[i] = Q.before;
         p->lane_id[i] = (uint8_t)id;
     }
-    p->lane[i][Q.step] = (uint8_t)clamp(v, 0, 254);
+    p->lane[i][at] = (uint8_t)clamp(v, 0, 254);
     Q.tlane = i;
     Q.tleft = 9.0f;
     Q.changes++;
+    return 1;
 }
 
 /* ------------------------------------------------------- patterns, tools --- */
@@ -548,6 +632,7 @@ static void step_clear(step_t *s)
     s->prob = 100;
     s->flags = 0;
 }
+void seq_step_clear(int i) { step_clear(&seq_pats[Q.cur].s[i & (NSTEP - 1)]); }
 static void pat_clear(pat_t *p, int all)
 {
     int i, k;
@@ -601,12 +686,26 @@ void seq_check(pat_t *p)
 }
 
 int seq_undo_of(void) { return undo_at; }
+int seq_used(int before)
+{
+    const pat_t *p = before ? &undo : &seq_pats[Q.cur];
+    int i, n = 0;
+    if (before && undo_at != Q.cur)
+        return 0;
+    for (i = 0; i < p->len; i++)
+        n += (p->s[i].flags & ST_ON) != 0;
+    for (i = 0; i < NLANE && !n; i++)
+        n = p->lane_id[i] < NP;
+    return n;
+}
 void seq_undo(void)
 {
     pat_t t;
     int live = Q.play && undo_at == Q.cur;
     if (undo_at < 0)
         return;
+    Q.snap = Q.rec;
+    Q.quiet = 1;
     if (live)
         base_back();
     t = seq_pats[undo_at];
@@ -614,6 +713,7 @@ void seq_undo(void)
     undo = t;
     if (live)
         base_take();
+    Q.quiet = 0;
     if (seq_cursor >= seq_pats[Q.cur].len)
         seq_cursor = 0;
     Q.changes++;
@@ -628,12 +728,13 @@ void seq_tool(int t)
         seq_undo();
         return;
     }
+    if ((t == TL_PASTE && !clip_full) || (t == TL_DOUBLE && n > NSTEP / 2))
+        return;                          /* nothing to do: UNDO keeps what it has */
     if (t != TL_COPY) {
         undo = *p;
         undo_at = (int8_t)Q.cur;
     }
-    if (t == TL_PASTE && !clip_full)
-        return;
+    Q.quiet = t == TL_CLEAR || t == TL_PASTE || t == TL_NOMOTION;      /* the lanes wait while they are taken away */
     switch (t) {
     case TL_RANDOM: {                    /* a new line in the pattern's scale (minor pentatonic if it has none), around its root */
         int sc = p->scale, at = 48 + p->root, lo = at;
@@ -652,7 +753,13 @@ void seq_tool(int t)
         p->scale = (uint8_t)sc;
         break;
     }
-    case TL_CLEAR: pat_clear(p, 0); break;
+    case TL_CLEAR:                       /* (what its lanes had moved goes back first) */
+        if (Q.play)
+            base_back();
+        pat_clear(p, 0);
+        if (Q.play)
+            base_take();
+        break;
     case TL_COPY: clip = *p; clip_full = 1; return;
     case TL_PASTE:
         if (Q.play)
@@ -662,8 +769,6 @@ void seq_tool(int t)
             base_take();
         break;
     case TL_DOUBLE:                      /* twice as long, the second half as the first */
-        if (n > NSTEP / 2)
-            return;
         for (i = 0; i < n; i++) {
             p->s[n + i] = p->s[i];
             for (k = 0; k < NLANE; k++)
@@ -707,6 +812,9 @@ void seq_tool(int t)
         break;
     default:;
     }
+    Q.quiet = 0;
+    if (seq_cursor >= p->len)
+        seq_cursor = 0;
     Q.changes++;
 }
 

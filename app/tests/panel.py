@@ -76,21 +76,21 @@ def presets():
 def loads():
     """how long each patch takes to load on the instrument, and a note right behind the program change"""
     T = []
-    for i in list(range(0, 174, 6)) + [85, 26, 9]: pc(INIT); d.wait(.06); pc(i); d.wait(.3); x = st(); T.append((x["ldlt"], i)); ok(f"patch {i} there", x["atpt"] == i, x["atpt"])
+    for i in list(range(0, 214, 7)) + [85, 26, 9]: pc(INIT); d.wait(.06); pc(i); d.wait(.3); x = st(); T.append((x["ldlt"], i)); ok(f"patch {i} there", x["atpt"] == i, x["atpt"])
     print("load ms: longest", sorted(T)[-4:], "median", sorted(T)[len(T) // 2])
     for i in (85, 26, 0, 100): pc(INIT); d.wait(.3); pc(i); d.out.send(mido.Message("note_on", note=60, velocity=100)); d.wait(.12); x = st(); ok(f"a note right behind program {i} sounds in it", x["atpt"] == i and x["atvo"] >= 1, (x["atpt"], x["atvo"])); d.out.send(mido.Message("note_off", note=60)); d.wait(.05)
 def store():
     """a patch, a pattern and the settings written to the flash; then (store2, after a restart) all there; then as they were"""
-    loaded(40); d.tap("HOME"); d.turn("ALGO", -5); d.tap("SAVE"); d.wait(.1); ok("the save page", d.where()[-1] == "SAVE PATCH", d.where()); d.turn("PRESET", 31, .03); d.turn("K2", 3); d.turn("K3", -4); d.tap("SAVE"); d.wait(.5); x = st(); ok("saved in USER 32", x["atpt"] == 206 and x["ated"] == 0, x["atpt"]); print("name:", d.where())
+    loaded(40); d.tap("HOME"); d.turn("ALGO", -5); d.tap("SAVE"); d.wait(.1); ok("the save page", d.where()[-1] == "SAVE PATCH", d.where()); d.turn("PRESET", 31, .03); d.turn("K2", 3); d.turn("K3", -4); d.tap("SAVE"); d.wait(.5); x = st(); ok("saved in USER 32", x["atpt"] == 246 and x["ated"] == 0, x["atpt"]); print("name:", d.where())
     goto("SEQ", "PATTERNS"); d.turn("K1", -15, .03); d.turn("K1", 15, .03); d.tap("REC"); d.down(3, 8); d.up(); d.down(12); d.up(); d.tap("REC"); ok("changed", st()["pady"] != 0); d.tap("SAVE"); d.wait(.5); ok("patterns saved", st()["pady"] == 0, st()["pady"])
     goto("GLO", "SETTINGS"); d.turn("K4", -1); print("light", st()["k"][4]); r = d.says(lambda: d.tap("SAVE"), .6); ok("settings saved", "SETTINGS SAVED" in r, r)
 def store2():
-    d.wait(.5); x = st(); ok("starts with USER 32", x["atpt"] == 206, x["atpt"]); d.tap("HOME"); print("name:", d.where()); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); x = st(); ok("pattern 16 kept", {k: v["n"] for k, v in x["s"].items()} == {0: [56, 61], 1: [65]}, x["s"]); goto("GLO", "SETTINGS"); ok("the light kept", st()["k"][4][1] == "2" or st()["k"][4][1] != "3", st()["k"][4])
+    d.wait(.5); x = st(); ok("starts with USER 32", x["atpt"] == 246, x["atpt"]); d.tap("HOME"); print("name:", d.where()); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); x = st(); ok("pattern 16 kept", {k: v["n"] for k, v in x["s"].items()} == {0: [56, 61], 1: [65]}, x["s"]); goto("GLO", "SETTINGS"); ok("the light kept", st()["k"][4][1] == "2" or st()["k"][4][1] != "3", st()["k"][4])
     # and back: the pattern empty, the place empty, the settings as from the factory
     goto("SEQ", "TOOLS, TEMPO"); d.turn("K1", 1); r = st()["k"][1]; ok("CLEAR", r[1] == "CLEAR", r); d.tap("SAVE"); goto("SEQ", "PATTERNS"); d.tap("SAVE"); d.wait(.5); ok("pattern 16 empty and saved", not st()["s"] and st()["pady"] == 0)
     d.tap("HOME"); d.tap("SAVE"); d.wait(.1); print(d.says(lambda: d.turn("K4", 1), .2)); r = d.says(lambda: d.tap("SAVE"), .6); ok("erased", "ERASE DONE" in r, r); d.wait(.2); ok("on the first patch", st()["atpt"] == 0, st()["atpt"]); goto("GLO", "SETTINGS"); d.turn("K4", 1); print("light", st()["k"][4]); r = d.says(lambda: d.tap("SAVE"), .6); ok("settings back", "SETTINGS SAVED" in r, r)
 def store3():
-    d.wait(.5); ok("starts with patch 1", st()["atpt"] == 0); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); ok("pattern 16 is empty", not st()["s"]); loaded(206); d.tap("HOME"); ok("USER 32 is empty", d.where() == ["- EMPTY -"], d.where()); loaded(0)
+    d.wait(.5); ok("starts with patch 1", st()["atpt"] == 0); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); ok("pattern 16 is empty", not st()["s"]); loaded(246); d.tap("HOME"); ok("USER 32 is empty", d.where() == ["- EMPTY -"], d.where()); loaded(0)
 def newpatch():
     """a patch from nothing, as a newcomer: HOME+SAVE, the six buttons in order, SAVE, SAVE; found again under USER; erased"""
     d.press("HOME"); d.tap("SAVE"); d.release("HOME"); d.wait(.2); x = st(); ok("HOME+SAVE: a new patch", d.where() == ["NEW PATCH"] and x["ated"] == 1 and x["atpt"] == 77, (d.where(), x["atpt"])); d.down(7); d.wait(.15); ok("it sounds", st()["atvo"] == 1); d.up()
@@ -102,8 +102,8 @@ def mistakes():
     h = lambda *b: (d.press("HOME"), [d.tap(x) for x in b], d.release("HOME"), d.wait(.15)); loaded(4); d.tap("HOME"); d.turn("ALGO", -9); h("SAVE"); ok("a new patch took its place", st()["atpt"] == 77); h("EDIT"); x = st(); ok("the work is back", x["atpt"] == 4 and x["ated"] == 1, x["atpt"]); h("GLO", "GLO", "EDIT"); x = st(); ok("after two random sounds too", x["atpt"] == 4 and x["ated"] == 1, x["atpt"]); h("EDIT"); ok("then the original", st()["ated"] == 0); loaded(0)
 def click():
     """the metronome: HOME + OCT+, its page, and recording with and without the count"""
-    h = lambda: (d.press("HOME"), d.tap("OCT+"), d.release("HOME"), d.wait(.05)); a = st()["mdck"]; ok("IN REC at first", a == 1, a); h(); ok("HOME+OCT+ turns it off", st()["mdck"] == 0 and st()["atoc"] == 2); goto("SEQ", "TOOLS, TEMPO"); ok("OFF on its page", st()["k"][3] == ["CLICK", "OFF"], st()["k"])
-    d.tap("REC"); d.tap("PLAY"); d.wait(.15); x = st(); ok("off: REC starts at once", x["sqst"] >= 0, x["sqst"]); d.tap("PLAY"); d.tap("REC"); h(); ok("on again", st()["mdck"] == 1); goto("SEQ", "TOOLS, TEMPO"); d.turn("K3", 1); ok("ALWAYS", st()["k"][3][1] == "ALWAYS"); h(); h(); ok("back to ALWAYS", st()["mdck"] == 2, st()["mdck"]); goto("SEQ", "TOOLS, TEMPO"); d.turn("K3", -1); d.tap("REC"); d.tap("PLAY"); d.wait(.3); ok("on: the count first", st()["sqst"] == -1); d.tap("PLAY"); d.tap("REC")
+    h = lambda: (d.press("HOME"), d.tap("OCT+"), d.release("HOME"), d.wait(.05)); a = st()["mdck"]; ok("IN REC at first", a == 1, a); h(); ok("HOME+OCT+: ALWAYS", st()["mdck"] == 2 and st()["atoc"] == 2); h(); ok("again: OFF", st()["mdck"] == 0); goto("SEQ", "TOOLS, TEMPO"); ok("OFF on its page", st()["k"][3] == ["CLICK", "OFF"], st()["k"])
+    d.tap("REC"); d.tap("PLAY"); d.wait(.15); x = st(); ok("off: REC starts at once", x["sqst"] >= 0, x["sqst"]); d.tap("PLAY"); d.tap("REC"); h(); ok("on again", st()["mdck"] == 1); goto("SEQ", "TOOLS, TEMPO"); d.turn("K3", 1); ok("ALWAYS", st()["k"][3][1] == "ALWAYS"); h(); h(); ok("round to IN REC", st()["mdck"] == 1, st()["mdck"]); d.tap("REC"); d.tap("PLAY"); d.wait(.3); ok("on: the count first", st()["sqst"] == -1); d.tap("PLAY"); d.tap("REC")
 def savelive():
     """patterns and a patch saved while the sequencer plays and the computer records: is there a hole in the sound?"""
     import subprocess, numpy as np
@@ -170,6 +170,69 @@ def tools():
         if nm not in ("COPY",): d.turn("K1", 11 - i); d.tap("SAVE"); d.wait(.05); ok(f"UNDO after {nm}", st()["s"] == F and st()["paln"] == 16); d.turn("K1", i - 11)
         d.turn("K1", 1)
     d.turn("K1", -11); print("tools:", names)
+def empty():
+    """HOME + OCT-: asks, keeps, empties, brings back; live and while it plays; what a recorded knob had moved goes back. Nothing is saved"""
+    def ask(): d.press("HOME"); return d.says(lambda: d.tap("OCT-"), .2)
+    def again(): return d.says(lambda: d.tap("OCT-"), .2)
+    def let(): r = d.says(lambda: d.release("HOME"), .2); return r
+    goto("SEQ", "PATTERNS"); d.turn("K1", -15, .03); d.wait(.05); F = st()["s"]; oc = st()["atoc"]; ck = st()["mdck"]; ok("pattern 1 has notes", len(F) > 8, F)
+    r = ask(); ok("asks", any("EMPTY IT?" in x for x in r), r); r = let(); ok("HOME let go: kept", any("NOTHING ERASED" in x for x in r) and st()["s"] == F, r)
+    ok("no: back on the page it was asked on", d.where()[-1:] == ["PATTERNS"], d.where()); ok("the octave stays", st()["atoc"] == oc)
+    ask(); r = again(); let(); x = st(); ok("emptied", any("EMPTIED" in y for y in r) and not x["s"] and x["pady"] & 1, (r, x["s"]))
+    r = ask(); ok("asks to bring back", any("NOTES BACK?" in y for y in r), r); again(); let(); ok("back as they were", st()["s"] == F)
+    ask(); d.tap("OCT+"); let(); d.press("HOME"); d.tap("OCT+"); d.tap("OCT+"); d.release("HOME"); goto("SEQ", "SEQUENCE"); ok("another button: no", st()["s"] == F and st()["mdck"] == ck, st()["mdck"])
+    # a knob recorded live, then the pattern emptied while it plays
+    goto("EDIT", "FILTER"); k0 = st()["k"][1][1]; d.tap("PLAY"); d.wait(.3); d.tap("REC"); d.turn("K1", 6, .12); d.wait(.4); k1 = st()["k"][1][1]; d.tap("REC"); d.wait(.2); goto("SEQ", "SEQUENCE"); x = st(); ok("a knob recorded", k1 != k0 and x["l"], (k0, k1, x["l"]))
+    ask(); again(); let(); x = st(); ok("emptied while it plays", x["sqon"] == 1 and not x["s"] and not x["l"], x["l"]); goto("EDIT", "FILTER"); ok("the knob is back", st()["k"][1][1] == k0, (k0, st()["k"][1])); d.tap("PLAY")
+    # HOME + OCT- while recording live does not erase the steps that pass
+    goto("SEQ", "SEQUENCE"); ask(); again(); let(); n = len(st()["s"]); ok("notes back after that", n > 8, n); d.tap("PLAY"); d.wait(.2); d.tap("REC"); d.press("HOME"); d.press("OCT-"); d.wait(2.4); d.release("OCT-"); d.release("HOME"); d.wait(.1); m = len(st()["s"]); ok("live: none erased by HOME + OCT-", m == n, (n, m))
+    d.press("OCT-"); d.wait(2.4); d.release("OCT-"); m = len(st()["s"]); ok("live: OCT- held alone erases", m < n, m); d.tap("OCT+"); d.wait(.1); ok("live: OCT+ undoes", len(st()["s"]) >= n, len(st()["s"])); d.tap("REC"); d.tap("PLAY"); d.wait(.2)
+    ok("no late audio", st()["ldxr"] == 0, st()["ldxr"])
+def step():
+    """one note taken out of pattern 1 and put back; HOME with another button keeps the page; pressed nearly together too. Nothing is saved"""
+    goto("SEQ", "PATTERNS"); d.turn("K1", -15, .03); goto("SEQ", "SEQUENCE"); d.turn("K1", -16, .02); F = st()["s"]; oc = st()["atoc"]; on = sorted(F)
+    for i in on[1:4]:
+        d.turn("K1", i - st()["sqcu"]); r = d.says(lambda: d.tap("OCT-"), .2); x = st(); ok(f"step {i + 1} out", set(x["s"]) == set(F) - {i} and any("REMOVED" in y for y in r), (r, sorted(x["s"]))); d.tap("OCT+"); d.wait(.05); ok(f"step {i + 1} back", st()["s"] == F)
+    for i in on[1:4]: d.turn("K1", i - st()["sqcu"]); d.tap("OCT-")
+    ok("three out", len(st()["s"]) == len(F) - 3); [d.tap("OCT+") for _ in range(3)]; ok("three back", st()["s"] == F); r = d.says(lambda: d.tap("OCT+"), .2); ok("nothing more to put back", any("NOTHING" in y for y in r) and st()["s"] == F, r); ok("the octave stays", st()["atoc"] == oc)
+    d.turn("K1", -16, .06); d.wait(.03); v = [0]
+    for i in on[1:4]: d.turn("K1", i - st()["sqcu"], .02); d.wait(.05); v.append(st()["atvo"])
+    ok("the step in hand is heard", max(v) > 0, v)
+    for sec, page in (("SEQ", "SEQUENCE"), ("EDIT", "FILTER"), ("FX", "DELAY"), ("GLO", "CHORD")):
+        goto(sec, page); a = st(); d.press("HOME"); d.wait(.5); d.tap("OCT+"); b = st(); d.tap("OCT+"); d.tap("OCT+"); d.release("HOME"); d.wait(.1); ok(f"HOME + OCT+ stays on {page}", st()["atpg"] == a["atpg"] and b["mdck"] != a["mdck"] and st()["mdck"] == a["mdck"], (d.where(), a["mdck"], b["mdck"]))
+        d.press("OCT+"); d.press("HOME"); d.release("HOME"); d.release("OCT+"); b = st(); ok(f"OCT+ just before HOME, on {page}", b["atpg"] == a["atpg"] and b["mdck"] != a["mdck"] and b["atoc"] == oc, (d.where(), b["mdck"], b["atoc"])); d.press("HOME"); d.tap("OCT+"); d.tap("OCT+"); d.release("HOME")
+        d.b |= 1 << BTN.index("HOME") | 1 << BTN.index("OCT+"); d.btns(); d.wait(.1); d.b = 0; d.btns(); d.wait(.05); b = st(); ok(f"both in one instant, on {page}", b["atpg"] == a["atpg"] and b["mdck"] != a["mdck"] and b["atoc"] == oc, (d.where(), b["mdck"], b["atoc"])); d.press("HOME"); d.tap("OCT+"); d.tap("OCT+"); d.release("HOME")
+        d.tap("HOME"); ok(f"HOME alone goes home from {page}", st()["atpg"] == 0)
+    ok("no late audio", st()["ldxr"] == 0, st()["ldxr"])
+def glo():
+    """GLO and ARP under held keys, on the INIT patch: whatever is turned meanwhile, the notes end with the keys; and what the screen says. Nothing is saved"""
+    def quiet(what): d.wait(.9); v = st()["atvo"]; ok(what + ": silent after it", v == 0, v)
+    loaded(INIT); goto("GLO", "VOICE"); d.turn("K1", -4); d.turn("K1", 3)
+    d.down(12); d.wait(.1); d.tap("ARP"); d.wait(.4); d.up(); quiet("ARP on under a key"); d.tap("ARP"); quiet("ARP off again")
+    d.tap("ARP"); d.down(7, 11); d.wait(.4); d.tap("ARP"); d.wait(.2); d.up(); quiet("ARP off under two keys"); d.tap("ARP"); quiet("ARP on with no key"); d.tap("ARP")
+    d.press("HOME"); d.tap("SEQ"); d.release("HOME"); d.down(9); d.up(); d.wait(.1); d.tap("ARP"); d.wait(.3); d.press("HOME"); d.tap("SEQ"); d.release("HOME"); quiet("LATCH, ARP, LATCH off"); d.tap("HOME"); d.tap("ARP"); d.wait(.05); a = st()["mdar"]
+    if a: d.tap("ARP")
+    ok("ARP off at the end", st()["mdar"] == 0); goto("GLO", "VOICE"); d.turn("K1", -4)
+    for m in range(5):
+        for m2 in (1, -1):
+            d.down(5, 9, 14); d.wait(.05); d.turn("K1", m2); d.turn("K2", 4); d.up(); d.turn("K2", -4); d.turn("K1", -m2); quiet(f"MODE {m} moved {m2:+d} and UNISON 8 under three keys")
+        d.turn("K1", 1)
+    d.turn("K1", -4); d.turn("K1", 3)
+    d.out.send(mido.Message("control_change", control=64, value=127)); d.turn("K1", -3); d.down(5); d.down(9); d.up(); d.wait(.1); d.out.send(mido.Message("control_change", control=64, value=0)); quiet("MONO with the pedal"); d.turn("K1", 3)
+    goto("GLO", "SETTINGS"); d.out.send(mido.Message("note_on", note=60, velocity=90)); d.wait(.1); d.turn("K1", 5); quiet("MIDI CH moved under a note of the computer"); d.turn("K1", -5); ok("MIDI CH back to ALL", st()["k"][1][1] == "ALL", st()["k"][1])
+    goto("GLO", "CHORD"); d.turn("K1", 4); d.down(5); d.wait(.1); v = st()["atvo"]; d.turn("K1", -4); d.up(); quiet("CHORD off under a key"); ok("a chord it was", v == 3, v)
+    for k in range(60, 72): pc(INIT - 1); pc(INIT); d.out.send(mido.Message("note_on", note=k, velocity=90)); d.wait(.01); d.out.send(mido.Message("note_off", note=k)); d.wait(.12)
+    quiet("a short note right after a program change, twelve times"); ok("no late audio", st()["ldxr"] == 0, st()["ldxr"])
+def newsounds():
+    """DETROIT and AMB TECH on the real FM-1, recorded over USB: each loads, sounds with its eight or four notes, is not clipped, and nothing is late"""
+    import subprocess, numpy as np
+    rec = subprocess.Popen(["build/rec", "PEAK FM-1", "build/new.f32", "62"], stdout=subprocess.PIPE, text=True); d.wait(1); t0 = time.time(); x = st()["ldxr"]; T = []; hi = 0
+    for i in range(175, 215):
+        pc(i); d.wait(.12); T.append(time.time() - t0); [d.out.send(mido.Message("note_on", note=n, velocity=95)) for n in (48, 55, 58, 60, 63, 67, 70, 72)]; d.wait(.75); y = st(); hi = max(hi, y["ldpc"])
+        ok(f"patch {i + 1} loaded and sounding", y["atpt"] == i and (y["atvo"] > 0 or y["mdar"]), (y["atpt"], y["atvo"])); [d.out.send(mido.Message("note_off", note=n)) for n in (48, 55, 58, 60, 63, 67, 70, 72)]; d.wait(.1)
+        if y["ldxr"] != x: ok(f"patch {i + 1}: no late audio", False, y["ldxr"] - x); x = y["ldxr"]
+    pc(0); print("highest load %d %%" % hi, rec.communicate(timeout=60)[0].strip()); a = np.abs(np.fromfile("build/new.f32", np.float32).reshape(-1, 2)).max(axis=1); ok("recorded", len(a) > 44100 * 50 and a.max() > .1, a.max()); ok("not clipped", a.max() < .999, a.max())
+    print("peaks, dB:", [int(20 * np.log10(a[int((1 + t) * 44100):int((1.8 + t) * 44100)].max() + 1e-6)) for t in T])
 if __name__ == "__main__":
     for a in sys.argv[1:]:
         t = time.time(); globals()[a](); print(f"-- {a}: {time.time() - t:.0f} s")
