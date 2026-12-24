@@ -33,6 +33,8 @@
     <div class="listen" role="group" aria-label="Demos">
       <button class="play" type="button" data-demo="ambient" aria-pressed="false"><i></i><span>Ambient demo</span><time>1:51</time></button>
       <button class="play" type="button" data-demo="techno" aria-pressed="false"><i></i><span>Techno demo</span><time>1:30</time></button>
+      <button class="play" type="button" data-demo="detroit" aria-pressed="false"><i></i><span>Detroit techno</span><time>0:45</time></button>
+      <button class="play" type="button" data-demo="ambtech" aria-pressed="false"><i></i><span>Ambient techno</span><time>1:09</time></button>
       <button class="play" type="button" data-demo="poly" aria-pressed="false"><i></i><span>Poly and keys</span><time>0:52</time></button>
       <button class="play" type="button" data-demo="seq" aria-pressed="false"><i></i><span>The sequencer, one take</span><time>0:56</time></button>
       <button class="play" type="button" data-demo="loop" aria-pressed="false"><i></i><span>A loop in layers</span><time>0:35</time></button>
@@ -40,7 +42,7 @@
   </div>
   <div class="unit" id="unit" role="img" aria-label="An FM-1 running PEAK. Its screen shows the patch playing and a ridge of sound waves."><canvas id="lcd" width="480" height="480"></canvas></div>
 </section>
-<p class="beta">Version 0.12 is a beta. Every patch and control has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
+<p class="beta">Version 0.15 is a beta. It has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
 
 <section class="sound" id="sound">
   <h2>What is in it</h2>
@@ -51,14 +53,16 @@
     <div><h3>Effects</h3><p>Distortion, chorus, a delay of up to 1.4 seconds and a reverb with shimmer, side by side or in any order.</p></div>
   </div>
 
-  <h2 id="patches">174 sounds to start from, 32 places for yours</h2>
+  <h2 id="patches">214 sounds to start from, 32 places for yours</h2>
   <p class="note">Pick a moment in a demo to hear that patch. These were rendered by the same code that runs on the FM‑1. The loop in layers is nine patches recorded one by one, as you would in a DAW.</p>
   <div class="tracks">
     <div><h3>Ambient, pads and textures</h3><ol id="ch-ambient"></ol></div>
     <div><h3>Techno</h3><ol id="ch-techno"></ol></div>
     <div><h3>Poly, keys and plucks</h3><ol id="ch-poly"></ol></div>
+    <div><h3>Detroit techno</h3><ol id="ch-detroit"></ol></div>
+    <div><h3>Ambient techno</h3><ol id="ch-ambtech"></ol></div>
   </div>
-  <p class="cats">Pads 10, ambient 11, textures 11, drones 9, motion 8, strings 6, poly 10, classic synths 12, keys 8, bells 8, plucks 10, leads 11, basses 13, arpeggios 12, stabs 10, percussion 13, effects 12.</p>
+  <p class="cats">Pads 10, ambient 11, textures 11, drones 9, motion 8, strings 6, poly 10, classic synths 12, keys 8, bells 8, plucks 10, leads 11, basses 13, arpeggios 12, stabs 10, percussion 13, effects 12, Detroit 20, ambient techno 20.</p>
 </section>
 
 <section class="sound" id="first">
@@ -79,7 +83,7 @@
   <h2>A sequencer for any sound</h2>
   <p class="note">Press Play and the pattern runs on the patch you are on. Change the patch and it carries on with the new sound; press Play again and it stops.</p>
   <div class="path">
-    <div><h3>Steps</h3><p>16 patterns of up to 64 steps. Each step holds up to four notes, with its own length, velocity, chance, one to four strikes and a slide.</p></div>
+    <div><h3>Steps</h3><p>16 patterns of up to 64 steps. Each step holds up to four notes, with its own length, velocity, chance, one to four strikes and a slide. Turn to a wrong note, press Oct− and it is gone; Oct+ puts it back.</p></div>
     <div><h3>Recording</h3><p>A bar is counted, you play, and your notes land on the steps. Or enter them one by one. Knob movements are recorded too, and a take can be undone.</p></div>
     <div><h3>While it plays</h3><p>The white keys switch steps on and off, or the whole keyboard transposes the pattern. Five running orders, swing, eleven scales and variations.</p></div>
     <div><h3>With a computer</h3><p>It follows your DAW or groovebox and comes in on the bar, can start and stop with it, and can send its notes out over USB MIDI.</p></div>
@@ -95,13 +99,13 @@
 <section class="playing" id="play">
   <div>
     <h2>Playing it</h2>
-    <p>The four knobs always do what the screen shows. These controls work from every page.</p>
+    <p>The four knobs always do what the screen shows, and when one has to wait for another, the screen says which. These controls work from every page.</p>
     <dl>
       <dt>Presets</dt><dd>Choose a patch</dd>
       <dt>Algorithm</dt><dd>Open and close the filter</dd>
       <dt>Play and Rec</dt><dd>Start, stop and record the sequencer</dd>
       <dt>Seq</dt><dd>The sequencer's pages</dd>
-      <dt>Home, held</dt><dd>With Play or Rec, animate the filter or the echo and reverb. With Seq, keep the chord on. With Save, start a new patch. With Glo, get a random sound. With Edit, bring back an edit you lost. With Arp, tap the tempo. With Oct+, switch the metronome</dd>
+      <dt>Home, held</dt><dd>It lists what it does with the other buttons, and you stay on your page. With Play or Rec, animate the filter or the echo and reverb. With Seq, keep the chord on. With Save, start a new patch. With Glo, get a random sound. With Edit, bring back an edit you lost. With Arp, tap the tempo. With Oct+, set the metronome. With Oct− twice, empty the pattern</dd>
       <dt>Arp</dt><dd>Arpeggiator on and off, with 33 rhythms</dd>
       <dt>Home</dt><dd>Four macros that suit any patch: timbre, motion, space, soft</dd>
     </dl>
@@ -159,7 +163,7 @@
     <details>
       <summary>If something goes wrong</summary>
       <p>If the cable comes out while the page is writing, connect it again and press Detect: the FM‑1 waits in update mode and the page finishes the job. If an FM‑1 no longer starts at all, <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools">fm1_rescue</a> can put the original firmware back from a Mac.</p>
-      <p>You can also <a href="firmware/peak-0.12.fwsc" download>download the package</a> (617 KB, version 0.12) and install it with any FM‑1 updater. SHA-256: <code>7538a65008669ed0ec7ea3cbf23f26f7b8c0b9526cc4a1cb564840e32edf4b1a</code></p>
+      <p>You can also <a href="firmware/peak-0.15.fwsc" download>download the package</a> (617 KB, version 0.15) and install it with any FM‑1 updater. SHA-256: <code>f0db6cb1d808817077e9bf839807170435caec27f0cbd05d6b61453fb98e4779</code></p>
     </details>
   </div>
   <div class="closeup" aria-hidden="true"><canvas id="lcd2" width="480" height="480"></canvas></div>

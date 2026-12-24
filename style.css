@@ -6,7 +6,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
-body { background: var(--snow); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); overflow-x: hidden; }
+body { background: var(--snow); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); overflow-x: clip; }
 h1, h2, h3, .mark { font-family: var(--face); font-weight: 700; line-height: 1.04; text-wrap: balance; }
 h1 { font-size: clamp(2.7rem, 5.6vw, 5rem); letter-spacing: -0.015em; }
 h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -0.005em; }
@@ -126,6 +126,7 @@ dialog > p { display: flex; justify-content: space-between; align-items: center;
 @media (max-width: 40rem) {
   .path, .tracks { grid-template-columns: minmax(0, 1fr); }
   .tracks ol { columns: 2; column-gap: 1.5rem; }
+  .listen { grid-template-columns: minmax(0, 1fr); }
   .path > div { border-left: 0; padding-bottom: 1rem; }
   .playing dl { grid-template-columns: 1fr; gap: 0; }
   .playing dd { margin-bottom: 0.7rem; }
