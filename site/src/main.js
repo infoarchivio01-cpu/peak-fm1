@@ -147,6 +147,7 @@ $("demo").addEventListener("close", () => $("demobox").replaceChildren());
 
 /* ---- the installer ---- */
 const IS_OTA = (id) => /^ota-/i.test(id.model);
+const REPLACES = $("replaces").textContent;                /* over another firmware: its sounds go */
 let midi = null, image = null, busy = false, stock = null, found = null;
 let picked = []; try { picked = JSON.parse(localStorage.getItem("fm1-ports") || "[]").filter((x) => typeof x === "string"); } catch (_) { /* none */ }
 const updater = () => { const u = new Updater(midi); picked.forEach((n) => u.allow(n)); return u; };
@@ -212,6 +213,7 @@ async function detect() {
   found = dev.id;
   const now = ota ? "" : called(dev.id), same = !ota && dev.id.text === META.product;
   $("found").textContent = ota ? "FM-1 found, waiting in update mode. Press Finish the install." : same ? `FM-1 found. It already runs ${now}.` : `FM-1 found. It runs ${now}.`;
+  $("replaces").textContent = now && now.startsWith(META.name + " ") ? `This updates ${META.name}. Your patches, patterns and settings stay on the FM\u20111. A backup is still a good habit.` : REPLACES;
   $("go").textContent = ota ? "Finish the install" : same ? "Install it again" : "Install firmware";
   $("s2").classList.add("ok"); $("s3").classList.remove("off"); $("agree").disabled = false;
   if (ota) $("agree").checked = true;
