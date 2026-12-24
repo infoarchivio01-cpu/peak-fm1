@@ -89,7 +89,7 @@ tap SAVE
 wait 50
 tap SAVE
 wait 300
-expect patch 215
+expect patch 255
 expect edited 0
 expect store_writes 1
 tap GLO
@@ -99,7 +99,7 @@ wait 100
 expect store_writes 2
 reboot
 wait 900
-expect patch 215
+expect patch 255
 # the computer records the USB audio input: at full level, whatever MASTER says
 master 200
 usb_rec usb.wav

@@ -353,6 +353,8 @@ static void start(void)
     Q.nbeat = -1;
     beat(0.0f);
     Q.play = 1;
+    if (!eng_following())
+        eng_lfo_sync();
     enter();
 }
 void seq_run(float adv)

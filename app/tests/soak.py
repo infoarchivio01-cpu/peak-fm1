@@ -5,7 +5,7 @@ R = random.Random(12); M = float(sys.argv[1]); t0 = time.time(); x = st(); a = x
 def note(k, on): d.out.send(mido.Message("note_on" if on else "note_off", note=k, velocity=90 if on else 0))
 goto("SEQ", "PATTERNS"); d.turn("K1", -15, .03); d.tap("PLAY"); nxt = 0
 while time.time() - t0 < M * 60:
-    if time.time() > nxt: pc(R.randrange(215)); nxt = time.time() + 8; n += 1; d.wait(.2); d.tap(R.choice(["SEL", "EDIT", "ENV", "LFO", "FX", "GLO", "SEQ", "ARP" if n % 5 == 0 else "SEQ"])); 
+    if time.time() > nxt: pc(R.randrange(255)); nxt = time.time() + 8; n += 1; d.wait(.2); d.tap(R.choice(["SEL", "EDIT", "ENV", "LFO", "FX", "GLO", "SEQ", "ARP" if n % 5 == 0 else "SEQ"])); 
     c = [k + R.randrange(12) for k in (45, 52, 57, 64)]; [note(k, 1) for k in c]; d.wait(R.random() * 1.5 + .2); [note(k, 0) for k in c]; d.turn(R.choice(["SELECT", "ALGO"]), R.choice([-1, 1])); s = panel._st()
     if "ldpc" not in s: noans += 1; continue
     hi = max(hi, s["ldpc"])

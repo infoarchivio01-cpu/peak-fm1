@@ -29,6 +29,7 @@ enum { SC_OFF, SC_MAJOR, SC_MINOR, SC_DORIAN, SC_PHRYG, SC_MIXO, SC_HARM, SC_PEN
 enum { TL_RANDOM, TL_CLEAR, TL_COPY, TL_PASTE, TL_DOUBLE, TL_LEFT, TL_RIGHT, TL_UP, TL_DOWN, TL_REVERSE, TL_NOMOTION, TL_UNDO, NTOOL };
 
 extern pat_t seq_pats[NPAT];
+void eng_lfo_sync(void);                 /* the synced LFOs from their beginning */
 int seq_holds(int note);                 /* audio: a note of its own that sounds now */
 void seq_init(void);                     /* the factory patterns */
 void seq_forget(void);                   /* the simulator only: a restart */

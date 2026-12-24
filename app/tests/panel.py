@@ -81,16 +81,16 @@ def loads():
     for i in (85, 26, 0, 100): pc(INIT); d.wait(.3); pc(i); d.out.send(mido.Message("note_on", note=60, velocity=100)); d.wait(.12); x = st(); ok(f"a note right behind program {i} sounds in it", x["atpt"] == i and x["atvo"] >= 1, (x["atpt"], x["atvo"])); d.out.send(mido.Message("note_off", note=60)); d.wait(.05)
 def store():
     """a patch, a pattern and the settings written to the flash; then (store2, after a restart) all there; then as they were"""
-    loaded(40); d.tap("HOME"); d.turn("ALGO", -5); d.tap("SAVE"); d.wait(.1); ok("the save page", d.where()[-1] == "SAVE PATCH", d.where()); d.turn("PRESET", 31, .03); d.turn("K2", 3); d.turn("K3", -4); d.tap("SAVE"); d.wait(.5); x = st(); ok("saved in USER 32", x["atpt"] == 246 and x["ated"] == 0, x["atpt"]); print("name:", d.where())
+    loaded(40); d.tap("HOME"); d.turn("ALGO", -5); d.tap("SAVE"); d.wait(.1); ok("the save page", d.where()[-1] == "SAVE PATCH", d.where()); d.turn("PRESET", 31, .03); d.turn("K2", 3); d.turn("K3", -4); d.tap("SAVE"); d.wait(.5); x = st(); ok("saved in USER 32", x["atpt"] == 270 and x["ated"] == 0, x["atpt"]); print("name:", d.where())
     goto("SEQ", "PATTERNS"); d.turn("K1", -15, .03); d.turn("K1", 15, .03); d.tap("REC"); d.down(3, 8); d.up(); d.down(12); d.up(); d.tap("REC"); ok("changed", st()["pady"] != 0); d.tap("SAVE"); d.wait(.5); ok("patterns saved", st()["pady"] == 0, st()["pady"])
-    goto("GLO", "SETTINGS"); d.turn("K4", -1); print("light", st()["k"][4]); r = d.says(lambda: d.tap("SAVE"), .6); ok("settings saved", "SETTINGS SAVED" in r, r)
+    goto("GLO", "SETTINGS"); r = d.says(lambda: d.tap("SAVE"), .6); ok("settings saved", "SETTINGS SAVED" in r, r)
 def store2():
-    d.wait(.5); x = st(); ok("starts with USER 32", x["atpt"] == 246, x["atpt"]); d.tap("HOME"); print("name:", d.where()); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); x = st(); ok("pattern 16 kept", {k: v["n"] for k, v in x["s"].items()} == {0: [56, 61], 1: [65]}, x["s"]); goto("GLO", "SETTINGS"); ok("the light kept", st()["k"][4][1] == "2" or st()["k"][4][1] != "3", st()["k"][4])
+    d.wait(.5); x = st(); ok("starts with USER 32", x["atpt"] == 270, x["atpt"]); d.tap("HOME"); print("name:", d.where()); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); x = st(); ok("pattern 16 kept", {k: v["n"] for k, v in x["s"].items()} == {0: [56, 61], 1: [65]}, x["s"]); goto("GLO", "SETTINGS"); ok("the light kept", st()["k"][4][1] == "2" or st()["k"][4][1] != "3", st()["k"][4])
     # and back: the pattern empty, the place empty, the settings as from the factory
     goto("SEQ", "TOOLS, TEMPO"); d.turn("K1", 1); r = st()["k"][1]; ok("CLEAR", r[1] == "CLEAR", r); d.tap("SAVE"); goto("SEQ", "PATTERNS"); d.tap("SAVE"); d.wait(.5); ok("pattern 16 empty and saved", not st()["s"] and st()["pady"] == 0)
     d.tap("HOME"); d.tap("SAVE"); d.wait(.1); print(d.says(lambda: d.turn("K4", 1), .2)); r = d.says(lambda: d.tap("SAVE"), .6); ok("erased", "ERASE DONE" in r, r); d.wait(.2); ok("on the first patch", st()["atpt"] == 0, st()["atpt"]); goto("GLO", "SETTINGS"); d.turn("K4", 1); print("light", st()["k"][4]); r = d.says(lambda: d.tap("SAVE"), .6); ok("settings back", "SETTINGS SAVED" in r, r)
 def store3():
-    d.wait(.5); ok("starts with patch 1", st()["atpt"] == 0); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); ok("pattern 16 is empty", not st()["s"]); loaded(246); d.tap("HOME"); ok("USER 32 is empty", d.where() == ["- EMPTY -"], d.where()); loaded(0)
+    d.wait(.5); ok("starts with patch 1", st()["atpt"] == 0); goto("SEQ", "PATTERNS"); d.turn("K1", 15, .03); ok("pattern 16 is empty", not st()["s"]); loaded(270); d.tap("HOME"); ok("USER 32 is empty", d.where() == ["- EMPTY -"], d.where()); loaded(0)
 def newpatch():
     """a patch from nothing, as a newcomer: HOME+SAVE, the six buttons in order, SAVE, SAVE; found again under USER; erased"""
     d.press("HOME"); d.tap("SAVE"); d.release("HOME"); d.wait(.2); x = st(); ok("HOME+SAVE: a new patch", d.where() == ["NEW PATCH"] and x["ated"] == 1 and x["atpt"] == 77, (d.where(), x["atpt"])); d.down(7); d.wait(.15); ok("it sounds", st()["atvo"] == 1); d.up()
@@ -226,12 +226,12 @@ def glo():
 def newsounds():
     """DETROIT and AMB TECH on the real FM-1, recorded over USB: each loads, sounds with its eight or four notes, is not clipped, and nothing is late"""
     import subprocess, numpy as np
-    rec = subprocess.Popen(["build/rec", "PEAK FM-1", "build/new.f32", "62"], stdout=subprocess.PIPE, text=True); d.wait(1); t0 = time.time(); x = st()["ldxr"]; T = []; hi = 0
-    for i in range(175, 215):
+    rec = subprocess.Popen(["build/rec", "PEAK FM-1", "build/new.f32", "42"], stdout=subprocess.PIPE, text=True); d.wait(1); t0 = time.time(); x = st()["ldxr"]; T = []; hi = 0
+    for i in range(215, 255):
         pc(i); d.wait(.12); T.append(time.time() - t0); [d.out.send(mido.Message("note_on", note=n, velocity=95)) for n in (48, 55, 58, 60, 63, 67, 70, 72)]; d.wait(.75); y = st(); hi = max(hi, y["ldpc"])
         ok(f"patch {i + 1} loaded and sounding", y["atpt"] == i and (y["atvo"] > 0 or y["mdar"]), (y["atpt"], y["atvo"])); [d.out.send(mido.Message("note_off", note=n)) for n in (48, 55, 58, 60, 63, 67, 70, 72)]; d.wait(.1)
         if y["ldxr"] != x: ok(f"patch {i + 1}: no late audio", False, y["ldxr"] - x); x = y["ldxr"]
-    pc(0); print("highest load %d %%" % hi, rec.communicate(timeout=60)[0].strip()); a = np.abs(np.fromfile("build/new.f32", np.float32).reshape(-1, 2)).max(axis=1); ok("recorded", len(a) > 44100 * 50 and a.max() > .1, a.max()); ok("not clipped", a.max() < .999, a.max())
+    pc(0); print("highest load %d %%" % hi, rec.communicate(timeout=60)[0].strip()); a = np.abs(np.fromfile("build/new.f32", np.float32).reshape(-1, 2)).max(axis=1); ok("recorded", len(a) > 44100 * 35 and a.max() > .1, a.max()); ok("not clipped", a.max() < .999, a.max())
     print("peaks, dB:", [int(20 * np.log10(a[int((1 + t) * 44100):int((1.8 + t) * 44100)].max() + 1e-6)) for t in T])
 def edges(): pedal(); follow()
 def pedal():

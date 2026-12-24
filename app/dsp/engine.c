@@ -60,13 +60,13 @@ static struct {
     int fixed[3];
     int ltyp[2], lcom[2], lfmd[2];
     float g34[2];                        /* LFO 3 and 4 */
-    float motion, spread;
+    float motion, sway, spread;          /* MOTION: how much the LFOs do; past the middle, a sway of its own that any patch has */
     slot_t slot[NSLOT];
     int nslot, uses_fm;
     float wheel, expr, breath, bend, ani[2], tune;
 } C;
 static struct {
-    uint32_t ph12[2], ph34[2];
+    uint32_t ph12[2], ph34[2], sw[2];    /* sw: MOTION's sway, the filter's and the shape's */
     float sh12[2], sh34[2];
     float bend, wheel, expr, breath, ani[2], ani_to[2];
     uint32_t seed, age, rr;
@@ -178,6 +178,11 @@ static void cook(void)
         cook_env(&C.e[2], P_E2A, 0.0f);
     }
     C.motion = (float)P[P_MMO] * (1.0f / 64.0f);
+    C.sway = fm_maxf(C.motion - 1.0f, 0.0f);
+    if (C.motion < 1.0f) {               /* the other way everything comes to rest, the drift too */
+        C.drift *= C.motion;
+        C.div *= C.motion;
+    }
     for (i = 0; i < 2; i++) {
         int o = P_L1TYP + i * LSZ;
         float hz = lfo_hz(P[o + 1], P[o + 2]);
@@ -596,6 +601,15 @@ PLAT_RAM_CODE static void voice_tick(voice_t *v, int vi, int tick, float *ol, fl
         s[S_BENDM] = fm_maxf(-C.bend, 0.0f);
         for (i = 0; i < C.nslot; i++)    /* the two sources of a slot multiply; slots on one destination add */
             d[C.slot[i].d] += s[C.slot[i].a] * s[C.slot[i].b] * C.slot[i].z;
+    }
+    if (C.sway > 0.0f) {                 /* the voices a little after each other, as in a wave */
+        uint32_t o = (uint32_t)vi * 0x09000000u;
+        float a = sin_u32(S.sw[0] + o), b = sin_u32(S.sw[1] + 3u * o);
+        d[D_FREQ] += C.sway * (1.7f * a - 0.5f);
+        d[D_SH1] += C.sway * 0.5f * b;
+        d[D_SH2] -= C.sway * 0.5f * b;
+        d[D_SH3] += C.sway * 0.35f * a;
+        d[D_PITCH] += C.sway * 0.09f * b;
     }
     for (k = 0; k < 2; k++) {
         float t = C.linc[k];
@@ -1077,6 +1091,7 @@ static void arp_run(float adv)                             /* adv: the clock's t
 
 /* the keys, from the panel or MIDI, to the arpeggiator or the voices */
 static int unheld(int n) { return !(phys[n >> 5] >> (n & 31) & 1u) && !seq_holds(n); }
+static int K_following(void);
 static void release_unheld(void)         /* the pedal or LATCH let go: what no key and no sequencer holds ends */
 {
     int i, k;
@@ -1094,9 +1109,24 @@ static void release_unheld(void)         /* the pedal or LATCH let go: what no k
         if (V[i].on && unheld(V[i].note))
             play_off(V[i].note);
 }
+/* LFO 3 and 4 in time with the tempo begin with the first key, or with the sequencer: a gate opens as it is played, not wherever it was. A clock from
+ * outside has the last word */
+void eng_lfo_sync(void)
+{
+    if (P[P_L3SYN])
+        S.ph34[0] = 0;
+    if (P[P_L4SYN])
+        S.ph34[1] = 0;
+}
 static void keys_down(int note, int vel)
 {
     int i;
+    if (!nphys && !K_following() && !seq_playing()) {
+        for (i = 0; i < NV && !V[i].on; i++)
+            ;
+        if (i == NV)
+            eng_lfo_sync();
+    }
     if (S.latch && !nphys) {             /* LATCH: a new chord takes the last one's place */
         A.num = 0;
         nstack = 0;
@@ -1297,6 +1327,7 @@ static void clock_run(int n)                               /* n frames went by -
     arp_run(adv);
 }
 int eng_following(void) { return K.ext && G.ext_clock; }
+static int K_following(void) { return eng_following(); }
 int eng_on_bar(void) { return K.bar; }
 int eng_took_tempo(void)
 {
@@ -1495,6 +1526,7 @@ static void globals_run(void)                              /* LFO 3, 4 and the c
         int o = P_L3TYP + k * GSZ;
         float hz = P[o + 2] ? clk_bpm * (24.0f / 60.0f) / (float)LSYN[P[o + 2]] : 0.01f * fm_exp2f((float)P[o + 1] * (13.0f / 255.0f));
         uint32_t was = S.ph34[k], wc = S.ph12[k];
+        S.sw[k] += (uint32_t)(int32_t)((0.22f + 0.45f * C.sway) * (k ? 0.62f : 1.0f) * ((float)SUB / SR) * TWO32 * 0.5f) * 2u;
         S.ph34[k] += (uint32_t)(int32_t)(fm_minf(hz * ((float)SUB / SR), 0.49f) * TWO32 * 0.5f) * 2u;
         if (S.ph34[k] < was)
             S.sh34[k] = rnd(&S.seed);

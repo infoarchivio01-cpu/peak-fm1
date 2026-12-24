@@ -135,3 +135,35 @@ dialog > p { display: flex; justify-content: space-between; align-items: center;
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bar i { transition: none; } }
 
 .playing h3 { margin-top: 1.8rem; }
+
+.hero { overflow-x: clip; }
+
+/* the guide */
+.book { display: grid; grid-template-columns: 15rem minmax(0, 52rem); gap: clamp(2rem, 5vw, 5rem); padding: clamp(1.5rem, 4vw, 3rem) var(--edge) 5rem; }
+.toc { position: sticky; top: 1.2rem; align-self: start; max-height: calc(100vh - 2.4rem); overflow-y: auto; scrollbar-width: thin; }
+.toc ul { list-style: none; margin: 0.8rem 0 0; padding: 0; }
+.toc a { display: block; padding: 0.22rem 0; text-decoration: none; line-height: 1.3; }
+.toc a:hover { text-decoration: underline; }
+.toc .l2 { font-weight: 600; margin-top: 0.35rem; }
+.toc .l3 { padding-left: 0.9rem; color: var(--slate); }
+.book h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 1.2rem; }
+.book h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 3.6rem 0 1rem; padding-top: 1.1rem; border-top: 3px solid var(--steel); scroll-margin-top: 1rem; }
+.book h3 { font-size: 1.35rem; margin: 2.6rem 0 0.8rem; scroll-margin-top: 1rem; }
+.book p, .book li { max-width: 44rem; }
+.book p { margin: 0.9rem 0; }
+.book main ul, .book main ol { margin: 0.9rem 0; padding-left: 1.3rem; }
+.book main li { margin: 0.45rem 0; }
+.shots { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.2rem 0; }
+.shots img { width: 11rem; height: 11rem; padding: 0.6rem; background: #050607; border-radius: 1rem; box-sizing: content-box; }
+.scroll { overflow-x: auto; margin: 1.2rem 0; }
+.book table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.4; }
+.book th { text-align: left; font-family: var(--face); padding: 0.4rem 0.9rem 0.4rem 0; border-bottom: 2px solid var(--ink); }
+.book td { padding: 0.42rem 0.9rem 0.42rem 0; vertical-align: top; }
+.book tr.first td { border-top: 1px solid #b5c5d0; }
+.book pre { overflow-x: auto; padding: 1rem 1.2rem; background: var(--shade); border-radius: 0.8rem; }
+@media (max-width: 60rem) {
+  .book { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .toc { position: static; max-height: none; padding: 0.8rem 1rem; background: var(--shade); border-radius: 0.8rem; }
+}
+
+.nw { white-space: nowrap; }

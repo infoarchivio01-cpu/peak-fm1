@@ -3,7 +3,7 @@ import os, subprocess, sys, numpy as np
 sys.path.insert(0, "app/tests"); import load
 chip = sys.argv[1] if len(sys.argv) > 1 else "p25q80"
 env = dict(os.environ, FM1_BENCH_KEYS="1700:mC008,2300:pot:60,2600:m903064,2610:m903764,2620:m903C64,2630:m903F64", FM1_USB_WAV=f"build/usb_{chip}.raw", FM1_BENCH_WAV=f"build/out_{chip}.raw", FM1_DUMPRAM=f"build/usb_{chip}.ram", FM1_ADC_QUIET="1")
-p = subprocess.run([load.EMU, "--fwsc", "app/build/peak.fwsc", "--mhz", "360", "--midi", "none", "--usb", "--flash-chip", chip, "--bench", "8000"], env=env, capture_output=True, text=True, timeout=100)
+p = subprocess.run([load.EMU, "--fwsc", load.PKG, "--mhz", "360", "--midi", "none", "--usb", "--flash-chip", chip, "--bench", "8000"], env=env, capture_output=True, text=True, timeout=100)
 print("\n".join(l for l in (p.stdout + p.stderr).splitlines() if any(w in l.lower() for w in ("usb", "iso", "audio", "packet", "halt", "fault")))[:1500])
 f = f"build/usb_{chip}.raw"
 if os.path.exists(f):

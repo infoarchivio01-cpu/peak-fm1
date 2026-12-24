@@ -34,11 +34,12 @@
 #define SET_MAGIC 0x5045414Bu            /* "KAEP" */
 #define BANK_MAGIC 0x504B4231u
 #define NUSER 32
-enum { G_BPM = 240, G_CLK, G_TUNE, G_CHAN, G_VELC, G_USB, G_LIGHT, G_KEYS, G_NONE = 255 };
+enum { G_BPM = 240, G_CLK, G_TUNE, G_CHAN, G_VELC, G_USB, G_KEYS, G_END, G_NONE = 255 };
+#define NGLOB (G_END - G_BPM)
 static struct {
     uint32_t magic;
     int16_t patch;                       /* the patch at power-on */
-    uint8_t bpm, clk, tune, chan, velc, usb, light, keys, oct, rsv;
+    uint8_t bpm, clk, tune, chan, velc, usb, spare, keys, oct, rsv;     /* spare: LIGHT until 0.16. Dimming could leave the screen dark until the power was cut */
 } set;
 typedef struct { uint32_t magic; patch_t p[8]; } bank_t;
 uint8_t bank_ram[NUSER / 8 * sizeof(bank_t)] __attribute__((aligned(4)));
@@ -96,7 +97,6 @@ static void globals_apply(void)
     g->ext_clock = set.clk;
     g->tune = (int8_t)(set.tune - 50);
     plat_usb_audio_full(set.usb);
-    plat_backlight((uint32_t)(set.light + 1) * 4u);
     touch_curve(set.velc - 5);
     sn_cfg.t_curve = (uint16_t)(240.0f * fm_exp2f((float)(set.velc - 5) * 0.2f) + 0.5f);      /* the seven top keys are sensed another way, with a curve of their own: bent as much */
 }
@@ -110,15 +110,15 @@ static void settings_default(void)
     set.chan = 0;
     set.velc = 5;
     set.usb = 1;
-    set.light = 3;
+    set.spare = 3;
     set.keys = 1;
     set.oct = 2;
 }
-static const struct { const char *label; uint8_t lo, hi; } GDEF[8] = {
-    {"TEMPO", 40, 240}, {"CLOCK", 0, 2}, {"TUNE", 0, 100}, {"MIDI CH", 0, 16}, {"VEL CURVE", 0, 10}, {"USB OUT", 0, 1}, {"LIGHT", 0, 3}, {"MIDI OUT", 0, 2}};
+static const struct { const char *label; uint8_t lo, hi; } GDEF[NGLOB] = {
+    {"TEMPO", 40, 240}, {"CLOCK", 0, 2}, {"TUNE", 0, 100}, {"MIDI CH", 0, 16}, {"VEL CURVE", 0, 10}, {"USB OUT", 0, 1}, {"MIDI OUT", 0, 2}};
 static uint8_t *gval(int id)
 {
-    static uint8_t *const V_[8] = {&set.bpm, &set.clk, &set.tune, &set.chan, &set.velc, &set.usb, &set.light, &set.keys};
+    static uint8_t *const V_[NGLOB] = {&set.bpm, &set.clk, &set.tune, &set.chan, &set.velc, &set.usb, &set.keys};
     return V_[id - G_BPM];
 }
 
@@ -269,7 +269,7 @@ static const page_t PAGE[] = {
     {"SCALE, KEYS", B_SEQ, GX_SCALE, 0, {QP_ROOT, QP_SCALE, QP_KEYS, QP_MUT}}, {"MOVES", B_SEQ, GX_LANE, 0, {QL_LANE, QS_STEP, QL_VAL, QL_SMOOTH}},
     {"TOOLS, TEMPO", B_SEQ, GX_TOOL, 0, {QT_TOOL, G_BPM, QT_CLICK, G_NONE}},
     {"VOICE", B_GLO, GX_VOICE, 0, {P_VMD, P_UNI, P_UDT, P_USP}}, {"CHORD", B_GLO, GX_CHORD, 0, {QC_CHORD, QC_INV, QC_OPEN, G_NONE}}, {"GLIDE", B_GLO, GX_VOICE, 1, {P_GLO, P_GLT, P_PRE, G_NONE}},
-    {"CLOCK, TUNING", B_GLO, GX_SET, 0, {G_BPM, G_CLK, G_TUNE, G_VELC}}, {"SETTINGS", B_GLO, GX_SET, 1, {G_CHAN, G_KEYS, G_USB, G_LIGHT}},
+    {"CLOCK, TUNING", B_GLO, GX_SET, 0, {G_BPM, G_CLK, G_TUNE, G_VELC}}, {"SETTINGS", B_GLO, GX_SET, 1, {G_CHAN, G_KEYS, G_USB, G_NONE}},
     {"SAVE PATCH", B_SAVE, GX_SAVE, 0, {G_NONE, G_NONE, G_NONE, G_NONE}},
 };
 #define NPAGE ((int)(sizeof PAGE / sizeof PAGE[0]))
@@ -351,7 +351,6 @@ static void value_text(int id, char *b)
         case G_CHAN: v ? (void)itoa10(v, b) : scat(b, "ALL"); break;
         case G_VELC: if (v > 5) scat(b, "+"); itoa10(v - 5, b + (v > 5)); break;
         case G_USB: scat(b, v ? "FULL" : "MASTER"); break;
-        case G_LIGHT: itoa10((v + 1) * 25, b); scat(b, "%"); break;
         case G_KEYS: scat(b, v == 2 ? "KEYS+SEQ" : v ? "KEYS" : "OFF"); break;
         default: itoa10(v, b);
         }
@@ -575,7 +574,7 @@ static void stored(void)                 /* everything the flash keeps, at the s
     int i;
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC)
         settings_default();
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < NGLOB; i++)
         *gval(G_BPM + i) = (uint8_t)clamp(*gval(G_BPM + i), GDEF[i].lo, GDEF[i].hi);
     set.oct = (uint8_t)clamp(set.oct, 0, 4);
     banks_load();

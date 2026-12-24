@@ -44,7 +44,7 @@ static struct {
     float rv_lev, rv_g[NL], rv_damp, rv_size, rv_csize, rv_mod, rv_hp, rv_shim, rv_pd, rv_cpd;
     uint32_t rv_inc, rv_ph;
     uint32_t rv_w[NL], ap_w[4], pd_w, sm_w;
-    float rv_lp[NL], rv_in_lp, rv_in_hp, rv_lag[NL], pd_last, sm_ph, sm_fb;
+    float rv_lp[NL], rv_in_lp, rv_in_hp, rv_lag[NL], pd_last, sm_ph, sm_fb, sm_dc;
 } f;
 static uint32_t rv_at[NL], ap_at[4];
 
@@ -298,7 +298,8 @@ PLAT_RAM_CODE static void reverb(const float *il, const float *ir, float *ol, fl
                 f.sm_ph += 1.0f / 4000.0f;
                 if (f.sm_ph >= 1.0f)
                     f.sm_ph -= 1.0f;
-                x += sat(s * shw * 0.8f);
+                f.sm_dc += (s - f.sm_dc) * 0.012f;       /* nothing under 85 Hz goes round: an octave above 0 Hz is 0 Hz, and it would add up */
+                x += sat((s - f.sm_dc) * shw * 0.8f);
             }
             for (k = 0; k < 4; k++) {
                 float *q = ap_buf + ap_at[k] + f.ap_w[k], d = *q, v = x - 0.62f * d;
@@ -366,6 +367,7 @@ PLAT_RAM_CODE static int awake(int k, float lev)
             for (i = 0; i < DL_N; i++)
                 dl_buf[0][i] = dl_buf[1][i] = 0;
         else {
+            f.sm_dc = 0.0f;
             for (i = 0; i < RV_SUM; i++)
                 rv_buf[i] = 0.0f;
             for (i = 0; i < PD_N; i++)

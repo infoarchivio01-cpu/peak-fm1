@@ -43,7 +43,7 @@ shot ha-save.png
 tap SAVE
 wait 1400
 expect edited 0
-expect patch 215
+expect patch 255
 shot hb-saved.png
 turn ALGO -3
 tap SAVE

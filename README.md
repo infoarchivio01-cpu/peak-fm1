@@ -1,7 +1,7 @@
 # PEAK for the M-VAVE FM-1
 
-Free firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer for ambient, pads, textures and techno,
-with stereo USB audio into your DAW.
+Free custom firmware that turns the M-VAVE FM-1 groovebox into an eight-voice polyphonic synthesizer for techno, dub techno, ambient,
+pads and textures, with a step sequencer, MIDI and stereo USB audio into your DAW.
 
 **[Try it in the browser or install it](https://infoarchivio01-cpu.github.io/peak-fm1/)** (Chrome or Edge, over USB)
 
@@ -16,20 +16,20 @@ with stereo USB audio into your DAW.
 - Live and step recording from the keys, with a count-in, undo and erase; tap tempo; chords from one key
 - A random sound of any category at the press of two buttons, and an edit that comes back if you turn the preset knob by mistake
 - Free tuning: each oscillator over ten octaves without steps, off the keys or below hearing if you like
-- 214 patches in 19 categories, Detroit and ambient techno among them, and 32 of your own; an arpeggiator with 33 rhythms and latch
+- 254 patches in 21 categories, chords, Detroit, ambient techno and dark techno among them, and 32 of your own; an arpeggiator with 33 rhythms and latch
 - Follows clock and plays from USB or the MIDI jack, so it works with a groovebox and no computer
 - [Backup](https://infoarchivio01-cpu.github.io/peak-fm1/backup/) of your patches and patterns to a file
 
-[Manual](docs/MANUAL.md)
+**[The complete guide](https://infoarchivio01-cpu.github.io/peak-fm1/guide/)**: every button, page and knob, all 254 sounds, the sequencer, MIDI and Ableton Live ([the same text here](docs/MANUAL.md))
 
 ## Status
 
-0.16 is a beta. It has been tested on one real FM-1 on 24 December 2026, driven from a computer: GLO, the arpeggiator and LATCH under held keys,
-the pedal across a patch change, recording across a pattern change, editing and emptying a pattern, MIDI and clock from 60 to 174 BPM, and random
-handling while it recorded over USB, without a crash or a gap. The forty patches of DETROIT and AMB TECH were played there with eight notes each in
-0.15; the other patches, step recording and saving were last tested there in 0.12. VEL CURVE on the seven highest keys needs fingers, and has only
-been tested in the simulator. The whole code was reviewed for 0.15; the [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases) list
-what was fixed. `app/tests` has the tests. Hands on the instrument, and other FM-1s, are what it needs next.
+0.17 is a beta. It has been tested on one real FM-1 on 24 December 2026, driven from a computer: GLO, the arpeggiator and LATCH under held keys,
+the pedal across a patch change, recording across a pattern change, editing and emptying a pattern, the metronome, MIDI and clock from 60 to
+174 BPM, the forty patches of CHORDS and TECHNO with eight notes each, and random handling while it recorded over USB, without a crash or a gap.
+The patches of DETROIT and AMB TECH were played there in 0.15; the others, step recording and saving were last tested there in 0.12. VEL CURVE on
+the seven highest keys needs fingers, and has only been tested in the simulator. The [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases)
+list what changed. `app/tests` has the tests. Hands on the instrument, and other FM-1s, are what it needs next.
 
 ## Credits and licence
 

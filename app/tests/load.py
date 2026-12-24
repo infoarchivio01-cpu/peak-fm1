@@ -2,7 +2,7 @@
    load.py [-m MHZ] [-n NOTES] PATCH...      each patch: a chord held, then the firmware's own counters read from its RAM"""
 import os, struct, subprocess, sys, time, tempfile
 from concurrent.futures import ThreadPoolExecutor
-PKG = "app/build/peak-0.16.fwsc"      # the build whose peak.elf this reads
+PKG = "app/build/peak-0.17.fwsc"      # the build whose peak.elf this reads
 EMU = "emu/fm1-emu-0.6.1-macos-universal/fm1-live"
 def symbols(path):
     d = open(path, "rb").read(); sh = struct.unpack_from("<I", d, 32)[0]; es, n = struct.unpack_from("<HH", d, 46); out = {}
