@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>PEAK's page at several sizes</title><style>body{margin:0;display:flex;gap:8px;background:#888;align-items:start}iframe{border:0;flex:none}</style>
+<script>
+// sizes.html?1024x768,375x812 : the page in windows of those sizes, and in each the check of legible.js; the answers in window.R
+window.R = {}; const L = (location.search.slice(1) || "1024x768,375x812").split(",");
+onload = () => L.forEach((k) => { const [w, h] = k.split("x"), f = document.createElement("iframe"); f.width = w; f.height = h; f.src = "/dist/"; f.onload = async () => { const s = f.contentDocument.createElement("script"); s.src = "/test/legible.js"; f.contentDocument.head.append(s); await new Promise((r) => s.onload = r); await new Promise((r) => setTimeout(r, 1500)); R[k] = await f.contentWindow.legible(.45); }; document.body.append(f); });
+</script>

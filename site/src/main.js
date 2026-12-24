@@ -1,35 +1,13 @@
 // The page: the drawn FM-1 and its live screen, the demos, the browser try-out, and the installer.
 // The update protocol is fm1-base's (fm1ota.js, fm1pkg.js, fm1ports.js: MPL-2.0).
 import { Updater, IS_MVAVE_LOADER } from "./fm1ota.js";
+import { S, redraw, here, warm } from "./stage.js";
 import { productOf, logicalImage, checkUfw, ufwEntries, stockChecksum, sha256hex } from "./fm1pkg.js";
 
 const META = /*META*/{};
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---- the instrument, drawn to the FM-1's proportions ---- */
-(() => {
-  const r = (x, y, w, h, q, f, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${more}/>`;
-  const c = (x, y, w, h, q, f, more) => r(x - w / 2, y - h / 2, w, h, q, f, more);
-  const t = (x, y, s, z, f = "#e8edf0") => `<text x="${x}" y="${y}" font-size="${z}" fill="${f}" text-anchor="middle">${s}</text>`;
-  const knob = (x, y, n, a) => t(x, y - 28, n, 9.5, "#c9d1d6") + `<circle cx="${x}" cy="${y}" r="18" fill="#0a0b0c"/><circle cx="${x}" cy="${y}" r="13.5" fill="#33373b"/>` +
-    `<path d="M${x} ${y - 5}V${y - 13}" stroke="#f3f6f8" stroke-width="2.4" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`;
-  let s = r(0, 0, 756, 452, 44, "url(#b)", 'stroke="#0c0d0e" stroke-width="1.5"') + r(194, 32, 180, 180, 21, "#050607");
-  [["Master", 59, 71, -130], ["Select", 142, 71, 0], ["Presets", 59, 149, 30], ["Algorithm", 142, 149, 65], ["Knob1", 427, 71, 0], ["Knob2", 512, 71, 20], ["Knob3", 597, 71, 95], ["Knob4", 683, 71, -30]]
-    .forEach(([n, x, y, a]) => { s += knob(x, y, n, a); });
-  s += r(402, 124, 304, 107, 11, "#0d0e0f") + r(40, 192, 124, 39, 9, "#0d0e0f");
-  const B = ["FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"], X = [436, 484, 531, 579, 626, 674];
-  B.forEach((n, i) => { const lit = n === "HOME", y = i < 6 ? 154 : 201; s += c(X[i % 6], y, 41, 39, 7, lit ? "#ff7d14" : "#1d1f21", 'stroke="#000"') + t(X[i % 6], y + 3.5, n, 9.5, lit ? "#170a00" : "#eef2f4"); });
-  s += c(74, 211, 46, 25, 6, "#1d1f21", 'stroke="#000"') + t(74, 214.5, "OCT−", 9) + c(132, 211, 46, 25, 6, "#1d1f21", 'stroke="#000"') + t(132, 214.5, "OCT+", 9);
-  s += r(25, 258, 705, 166, 17, "#101112");
-  const key = (x, y, h, k) => { s += c(x, y, 37, h, 18.5, "#1b1c1e", 'stroke="#000" stroke-width="1.5"') + `<path data-k="${k}" d="M${x} ${y - 19}V${y + 19}" stroke="#f3f6f8" stroke-width="3.6" stroke-linecap="round"/>`; };
-  const BK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25], WK = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
-  [77, 121, 164, 250, 293, 378, 421, 465, 550, 593, 679].forEach((x, i) => key(x, 303, 68, BK[i]));
-  WK.forEach((k, i) => key(56 + i * 42.9, 377, 71, k));
-  $("unit").insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 756 452" aria-hidden="true" font-family="Barlow Semi Condensed, sans-serif" font-weight="600"><defs><linearGradient id="b" x2="0.25" y2="1"><stop stop-color="#4b5055"/><stop offset="1" stop-color="#2d3135"/></linearGradient></defs>${s}</svg>`);
-})();
-
-/* ---- its screen: the firmware's own HOME page, or what an install is doing ---- */
 const CH = {                             /* where each patch comes in, in seconds */
   ambient: [[0, "ALPENGLOW"], [8, "NORTH FACE"], [19, "HIGH CHOIR"], [29, "AURORA"], [39, "SNOWFALL"], [53, "CROWD GHOSTS"], [63, "DARK RIDGE"], [74, "INSECTARIUM"], [83, "SINE TEMPLE"], [96, "PURE LIGHT"]],
   techno: [[0, "NIGHT DRIVE"], [8, "DUB ENGINE"], [18, "ACID CLIMB"], [26, "TRANCE GATE"], [35, "TUNNEL"], [43, "MODULAR"], [52, "GLASS STAIRS"], [62, "DUB CHORD"], [67, "DETROIT"], [71, "REESE"], [76, "WAREHOUSE"], [77, "FM RAIN"]],
@@ -39,98 +17,78 @@ const CH = {                             /* where each patch comes in, in second
   seq: [[0, "ACID LINE"], [11.6, "FM BELLS"], [16.6, "GLASS PLUCK"], [23.8, "BASIC DUB"], [33.4, "TITAN"]],
   loop: [[0, "WIND CHAPEL"], [1.4, "DUB CHORD"], [7.6, "WAREHOUSE"], [17, "GLASS PLUCK"]],
 };
-const lcd = { cat: "PAD", num: 1, name: "ALPENGLOW", voices: 0, status: null };
-const NR = 9, NX = 60;
-/* at rest: a range of hills, always the same one */
-const ridge = Array.from({ length: NR }, (_, r) => Float32Array.from({ length: NX }, (_, x) => {
-  const u = x / (NX - 1), w = Math.sin(Math.PI * u) ** 2, a = 0.62 - r * 0.035;
-  return w * a * Math.abs(Math.sin(u * (7 + r * 1.3) + r * 2.1) * 0.62 + Math.sin(u * 17.3 + r * 4.7) * 0.28 + Math.sin(u * 41 + r) * 0.1) * 44;
-}));
-function drawScreen(cv, big) {
-  const g = cv.getContext("2d"), T = "#f4f8fc", S = "#5c84a4", L = "#2c3c4c", G = "#96a6b4", O = "#ff8010";
+/* ---- the display when it follows a demo, or an install ---- */
+const NR = 9, NX = 60, live = { cat: "PAD", num: 1, name: "ALPENGLOW", voices: 0 };
+const ridge = Array.from({ length: NR }, () => new Float32Array(NX));
+S.draw = (g) => {
+  const T = "#f4f8fc", D = "#5c84a4", L = "#2c3c4c", G = "#96a6b4", O = "#ff8010";
   const font = (px, w = 700) => { g.font = `${w} ${px}px "Barlow Semi Condensed", sans-serif`; };
   const text = (s, x, y, c, al = "left") => { g.fillStyle = c; g.textAlign = al; g.fillText(s, x, y); };
-  g.setTransform(2, 0, 0, 2, 0, 0);
-  g.fillStyle = "#000"; g.fillRect(0, 0, 240, 240);
-  g.fillStyle = S; g.fillRect(0, 0, 240, 2);
-  const st = big ? lcd.status : null;
+  g.setTransform(3, 0, 0, 3, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, 240, 240); g.fillStyle = D; g.fillRect(0, 0, 240, 2);
+  const st = S.status;
   if (st) {
-    font(15); text(st.head, 8, 20, O);
-    font(st.title.length > 12 ? 23 : 30); text(st.title, 8, 56, T);
-    font(13, 600); (st.lines || []).forEach((l, i) => text(l, 8, 84 + i * 18, G));
-    if (st.pct != null) { font(54); text(`${Math.round(st.pct)}%`, 120, 176, T, "center"); g.fillStyle = L; g.fillRect(8, 200, 224, 10); g.fillStyle = O; g.fillRect(8, 200, 224 * st.pct / 100, 10); return; }
-  } else {
-    font(15); text(lcd.cat, 8, 20, O); const n = g.measureText(lcd.cat).width; font(12, 600); text(String(lcd.num), 16 + n, 20, G); text("120", 232, 20, G, "right");
-    font(31); text(lcd.name, 8, 55, T);
-    for (let i = 0; i < 8; i++) { g.fillStyle = i < lcd.voices ? O : L; g.fillRect(8 + i * 13, 68, 9, 5); }
+    font(24); text(st.head, 10, 34, O); let z = 46; do font(z--); while (g.measureText(st.title).width > 220); text(st.title, 10, 82, T);
+    (st.lines || []).forEach((l, i) => { let q = 25; do font(q--, 600); while (g.measureText(l).width > 220); text(l, 10, 122 + i * 30, "#c3d1db"); });
+    if (st.pct != null) { font(84); text(`${Math.round(st.pct)}%`, 120, 176, T, "center"); g.fillStyle = L; g.fillRect(10, 200, 220, 18); g.fillStyle = O; g.fillRect(10, 200, 220 * st.pct / 100, 18); }
+    return;
   }
+  font(15); text(live.cat, 8, 20, O); const n = g.measureText(live.cat).width; font(12, 600); text(String(live.num), 16 + n, 20, G); text("120", 232, 20, G, "right");
+  font(31); text(live.name, 8, 55, T); for (let i = 0; i < 8; i++) { g.fillStyle = i < live.voices ? O : L; g.fillRect(8 + i * 13, 68, 9, 5); }
   for (let r = NR - 1; r >= 0; r--) {
-    const base = 163 - r * 6, inset = r * 5, wd = 240 - 2 * inset;
-    g.beginPath(); g.moveTo(inset, base + 2);
-    for (let x = 0; x < NX; x++) g.lineTo(inset + (x * wd) / (NX - 1), base - (ridge[r][x] * (NR + 3 - r)) / (NR + 3));
-    g.lineTo(240 - inset, base + 2); g.fillStyle = "#000"; g.fill();
-    g.beginPath(); for (let x = 0; x < NX; x++) g.lineTo(inset + (x * wd) / (NX - 1), base - (ridge[r][x] * (NR + 3 - r)) / (NR + 3));
-    g.strokeStyle = r === 0 ? O : r < 3 ? T : r < 6 ? S : L; g.lineWidth = 1.2; g.stroke();
+    const base = 163 - r * 6, inset = r * 5, wd = 240 - 2 * inset, line = () => { for (let x = 0; x < NX; x++) g.lineTo(inset + (x * wd) / (NX - 1), base - (ridge[r][x] * (NR + 3 - r)) / (NR + 3)); };
+    g.beginPath(); g.moveTo(inset, base + 2); line(); g.lineTo(240 - inset, base + 2); g.fillStyle = "#000"; g.fill();
+    g.beginPath(); line(); g.strokeStyle = r === 0 ? O : r < 3 ? T : r < 6 ? D : L; g.lineWidth = 1.2; g.stroke();
   }
-  g.fillStyle = S; g.fillRect(0, 168, 240, 1);
-  ["TIMBRE", "MOTION", "SPACE", "SOFT"].forEach((l, i) => {
-    const x = 30 + 60 * i; font(12, 600); text(l, x, 184, G, "center");
-    g.beginPath(); g.arc(x, 204, 14.5, Math.PI * 0.75, Math.PI * 2.25); g.strokeStyle = L; g.lineWidth = 3.4; g.stroke();
-    g.fillStyle = T; g.fillRect(x - 1, 193, 2, 7); font(14, 600); text("0", x, 234, T, "center");
-  });
-}
-const draw = () => { drawScreen($("lcd"), false); drawScreen($("lcd2"), true); };
-document.fonts.load('700 31px "Barlow Semi Condensed"').then(draw, draw);
-Promise.all([document.fonts.load('600 12px "Barlow Semi Condensed"'), document.fonts.ready]).then(draw, draw);
+  g.fillStyle = D; g.fillRect(0, 168, 240, 1);
+  ["TIMBRE", "MOTION", "SPACE", "SOFT"].forEach((l, i) => { const x = 30 + 60 * i; font(12, 600); text(l, x, 184, G, "center"); g.beginPath(); g.arc(x, 204, 14.5, Math.PI * 0.75, Math.PI * 2.25); g.strokeStyle = L; g.lineWidth = 3.4; g.stroke(); g.fillStyle = T; g.fillRect(x - 1, 193, 2, 7); font(14, 600); text("0", x, 234, T, "center"); });
+};
 
-/* ---- the demos: the screen moves with what is heard ---- */
-const audio = $("audio");
-let demo = null, an = null, wave = null, raf = 0, last = 0;
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-for (const k of Object.keys(CH))
-  for (const [t, name] of $("ch-" + k) ? CH[k] : []) {
-    const li = document.createElement("li"), b = document.createElement("button");
-    b.type = "button"; b.dataset.t = t;
-    b.innerHTML = `<time>${mmss(t)}</time><span>${(name[0] + name.slice(1).toLowerCase()).replace(/^Fm /, "FM ")}</span>`;
-    b.addEventListener("click", () => playFrom(k, t));
-    li.append(b); $("ch-" + k).append(li);
-  }
+/* ---- the demos: the screen and its light move with what is heard ---- */
+const audio = $("audio"), title = (n) => n.toLowerCase().replace(/(^|[ -])(\w)/g, (_, a, b) => a + b.toUpperCase()).replace(/^Fm /, "FM ");
+let demo = null, an = null, wave = null, raf = 0, last = 0, listed = null;
+function list(k) {
+  if (listed === k) return; listed = k; $("moments").hidden = !k;
+  $("moments").replaceChildren(...(k ? CH[k] : []).map(([t, name]) => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.t = t; b.textContent = title(name); b.addEventListener("click", () => playFrom(k, t)); li.append(b); return li; }));
+}
 function frame(now) {
-  raf = requestAnimationFrame(frame);
-  if (now - last < (calm ? 400 : 70)) return;
-  last = now;
-  an.getFloatTimeDomainData(wave);
+  raf = requestAnimationFrame(frame); an.getFloatTimeDomainData(wave);
+  let e = 0; for (let i = 0; i < wave.length; i += 4) e += wave[i] * wave[i]; S.level = Math.min(1, Math.sqrt(e / (wave.length / 4)) * 3.6);
+  if (now - last < 50) return; last = now;
   let z = 0; while (z < wave.length / 2 && !(wave[z] <= 0 && wave[z + 1] > 0)) z++;
-  ridge.unshift(ridge.pop());
-  for (let x = 0; x < NX; x++) ridge[0][x] = Math.sin(Math.PI * (x + 0.5) / NX) ** 2 * Math.min(Math.abs(wave[z + x * 8] || 0) * 95, 52);
-  const c = CH[demo].filter(([t]) => t <= audio.currentTime + 0.3).pop();
-  lcd.name = c[1]; [lcd.cat, lcd.num] = META.patches[c[1]]; lcd.voices = demo === "ambient" ? 4 : 3;
-  document.querySelectorAll(".tracks button").forEach((b) => b.toggleAttribute("aria-current", b.closest("ol").id === "ch-" + demo && +b.dataset.t === c[0]));
-  draw();
+  ridge.unshift(ridge.pop()); for (let x = 0; x < NX; x++) ridge[0][x] = Math.sin(Math.PI * (x + 0.5) / NX) ** 2 * Math.min(Math.abs(wave[z + x * 8] || 0) * 95, 52);
+  const c = CH[demo].filter(([t]) => t <= audio.currentTime + 0.3).pop(); live.name = c[1]; [live.cat, live.num] = META.patches[c[1]]; live.voices = demo === "ambient" ? 4 : 3;
+  document.querySelectorAll("#moments button").forEach((b) => b.toggleAttribute("aria-current", +b.dataset.t === c[0]));
 }
 async function playFrom(k, t) {
-  if (!an) {
-    const ac = new AudioContext(); an = ac.createAnalyser(); an.fftSize = 2048; wave = new Float32Array(2048);
-    ac.createMediaElementSource(audio).connect(an); an.connect(ac.destination);
-  }
+  if (!an) { const ac = new AudioContext(); an = ac.createAnalyser(); an.fftSize = 2048; wave = new Float32Array(2048); ac.createMediaElementSource(audio).connect(an); an.connect(ac.destination); }
   an.context.resume();
   if (demo !== k) { audio.src = `audio/${k}.m4a`; demo = k; audio.load(); }
-  if (t != null) {                       /* a place in the demo: only once its length is known */
-    if (audio.readyState < 1) await new Promise((r) => audio.addEventListener("loadedmetadata", r, { once: true }));
-    audio.currentTime = t;
-  }
-  await audio.play();
+  if (t != null) { if (audio.readyState < 1) await new Promise((r) => audio.addEventListener("loadedmetadata", r, { once: true })); audio.currentTime = t; }
+  list(k); await audio.play();
 }
-document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
-  if (demo === b.dataset.demo && !audio.paused) audio.pause(); else playFrom(b.dataset.demo, null);
-}));
+document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => { if (demo === b.dataset.demo && !audio.paused) audio.pause(); else playFrom(b.dataset.demo, null); }));
 const reflect = () => {
-  const on = !audio.paused && !audio.ended;
-  document.querySelectorAll("[data-demo]").forEach((b) => b.setAttribute("aria-pressed", on && b.dataset.demo === demo));
-  cancelAnimationFrame(raf);
-  if (on) raf = requestAnimationFrame(frame); else { lcd.voices = 0; draw(); }
+  const on = !audio.paused && !audio.ended; S.playing = S.live = on; S.level = 0;
+  document.querySelectorAll("[data-demo]").forEach((b) => { const me = on && b.dataset.demo === demo; b.setAttribute("aria-pressed", me); if (b.classList.contains("key")) b.firstElementChild.textContent = me ? "Pause" : "Hear it"; });
+  cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(frame); redraw();
 };
 ["play", "pause", "ended"].forEach((e) => audio.addEventListener(e, reflect));
+
+/* ---- what the instrument does at each stop ---- */
+const parts = [...document.querySelectorAll("[data-part]")], knobs = [...document.querySelectorAll("[data-knob]")], PATCH = ["p-night-drive", "p-black-stab", "p-aurora", "p-min9-stab", "p-hollow", "p-smoke-room", "p-dub-chord", "p-titan"];
+let was = -1;
+function scene() {
+  if (here !== was) { was = here; if (here === 0) warm(...PATCH.slice(0, 3)); if (here === 1) warm(...PATCH, "macros"); if (here === 2) warm("osc", "filter", "env", "lfo", "fx"); if (here === 3) warm("seq", "stepkeys"); }
+  S.button = S.knob = null; S.steps = here >= 4 && here < 5 || here === 3;
+  if (here === 1) S.scene = PATCH[Math.floor(performance.now() / 2600) % PATCH.length];
+  else if (here === 2) { S.scene = "macros"; const i = S.at < 14 ? 0 : S.at < 27 ? 1 : S.at < 40 ? 2 : 3; S.knob = knobs[i].dataset.knob; knobs.forEach((k, n) => k.classList.toggle("on", n === i)); }
+  else if (here === 3) { const i = Math.max(0, Math.min(parts.length - 1, Math.floor((S.p - .2) / .6 * parts.length))); S.button = parts[i].dataset.part; S.scene = parts[i].dataset.scene; parts.forEach((p, n) => p.classList.toggle("on", n === i)); }
+  else if (here === 4) { S.scene = S.p < .5 ? "seq" : "stepkeys"; S.button = "PLAY"; }
+  else S.scene = "home";
+  if (here === 0) S.button = "HOME";
+}
+S.tick = scene;
+parts.forEach((p, i) => p.querySelector("button").addEventListener("click", () => { const s = $("shape"), r = s.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height * (.2 + .6 * (i + .5) / parts.length) - innerHeight / 2, behavior: "smooth" }); }));
 
 /* ---- try it: the package itself, in fm1-emu's emulated FM-1 ---- */
 $("try").addEventListener("click", () => {
@@ -154,7 +112,7 @@ let midi = null, image = null, busy = false, stock = null, found = null;
 let picked = []; try { picked = JSON.parse(localStorage.getItem("fm1-ports") || "[]").filter((x) => typeof x === "string"); } catch (_) { /* none */ }
 const updater = () => { const u = new Updater(midi); picked.forEach((n) => u.allow(n)); return u; };
 const remember = (names) => { for (const n of names) if (!picked.includes(n)) picked.push(n); try { localStorage.setItem("fm1-ports", JSON.stringify(picked)); } catch (_) { /* this visit only */ } };
-const screen = (head, title, lines, pct) => { lcd.status = head ? { head, title, lines, pct } : null; draw(); };
+const screen = (head, title, lines, pct) => { S.status = head ? { head, title, lines, pct } : null; redraw(); };
 const say = (t) => { $("alert").textContent = ""; $("status").textContent = t; };
 const oops = (t) => { $("status").textContent = ""; $("alert").textContent = t; };
 const FAIL = {

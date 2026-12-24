@@ -5,7 +5,7 @@ pads and textures, with a step sequencer, MIDI and stereo USB audio into your DA
 
 **[Try it in the browser or install it](https://infoarchivio01-cpu.github.io/peak-fm1/)** (Chrome or Edge, over USB)
 
-![PEAK's home screen: the patch name, the active voices, the ridges of the sound and four macro knobs](docs/img/screen-home.png)
+[![An M-VAVE FM-1 in a dark room, lit by its own screen, running PEAK](docs/img/card.png)](https://infoarchivio01-cpu.github.io/peak-fm1/)
 
 - Three oscillators a voice with shape, sync, density, FM and 16 wavetables
 - 12 / 24 dB low, band and high pass filter with drive before and after it
