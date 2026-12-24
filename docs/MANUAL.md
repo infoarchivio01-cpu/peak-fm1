@@ -566,6 +566,8 @@ PEAK listens on the channel set in SETTINGS, or on all of them, over USB and fro
 | **The cable came out during an install** | Connect it again and press Detect. The FM-1 waits in update mode and the page goes on from there |
 | **My DAW shows another name for the MIDI port** | The computer remembers the firmware that was there before. It is the same port |
 
+If none of these is it, write to [@archivone on Instagram](https://www.instagram.com/archivone/) or open an [issue](https://github.com/infoarchivio01-cpu/peak-fm1/issues): say what you pressed and what happened.
+
 ## Installing, updating and going back
 
 - **Install:** open [the page](https://infoarchivio01-cpu.github.io/peak-fm1/#install) in Chrome or Edge, connect the FM-1 and press Detect, then Install. It replaces the firmware that is

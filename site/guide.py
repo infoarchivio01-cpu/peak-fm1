@@ -130,7 +130,7 @@ def page(name, site, repo, version, count):
 <a class="skip" href="#text">Skip to the guide</a>
 <header class="top">
   <a class="mark" href="../">{name}</a>
-  <nav aria-label="Site"><a href="../#install">Install</a><a href="../backup/">Backup</a><a href="{repo}">Source</a></nav>
+  <nav aria-label="Site"><a href="../#install">Install</a><a href="../backup/">Backup</a><a href="{repo}">Source</a><a href="../#support">Follow and support</a></nav>
 </header>
 <div class="book">
   <details class="toc" open><summary>Contents</summary><nav aria-label="Contents"><ul>{"".join(nav)}</ul></nav></details>

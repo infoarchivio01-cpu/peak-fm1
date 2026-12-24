@@ -103,6 +103,9 @@ details p { margin-top: 0.7rem; }
 .closeup { align-self: start; position: sticky; top: 2rem; justify-self: center; width: min(100%, 25rem); padding: 1.9rem; border-radius: 2.4rem; background: #050607; box-shadow: 0 1.6rem 2.2rem #0b131940; }
 .closeup canvas { display: block; width: 100%; height: auto; }
 
+.support { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.6rem 5rem; padding: clamp(3rem, 6vw, 4.5rem) var(--edge); }
+.support p { margin: 0.7rem 0 1.3rem; max-width: 32rem; }
+
 footer { padding: 2.2rem var(--edge) 3rem; background: var(--unit); color: #c3d0d9; font-size: 0.97rem; }
 footer p { max-width: 62rem; }
 footer p + p { margin-top: 0.8rem; }

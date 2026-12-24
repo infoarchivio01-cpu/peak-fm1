@@ -31,11 +31,17 @@ The patches of DETROIT and AMB TECH were played there in 0.15; the others, step 
 the seven highest keys needs fingers, and has only been tested in the simulator. The [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases)
 list what changed. `app/tests` has the tests. Hands on the instrument, and other FM-1s, are what it needs next.
 
+## Follow, talk, support
+
+- **News and talk:** [@archivone on Instagram](https://www.instagram.com/archivone/). Write there with questions, ideas or something you made with PEAK.
+- **Something does not work:** open an [issue](https://github.com/infoarchivio01-cpu/peak-fm1/issues) and say what you pressed and what happened.
+- **Buy me a coffee:** PEAK is free. If it ends up in your music, [a coffee with PayPal](https://www.paypal.com/paypalme/archivone) helps me make new sounds, fixes and updates.
+
 ## Credits and licence
 
 By ArchivOne. MPL-2.0. Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (Charles Vestal) and
 [felucca-bsp](https://github.com/hugelton/felucca-bsp) (Hügelton Instruments), both MPL-2.0. The browser demo runs in
 [fm1-emu](https://github.com/joakimeriksson/fm1-emu) (Joakim Eriksson, MIT).
 
-Independent and non-commercial. Not made, endorsed or supported by M-VAVE or Novation. The voice follows the architecture
+Independent, free and open source. Not made, endorsed or supported by M-VAVE or Novation. The voice follows the architecture
 published in the Novation Peak user guide; the code, wavetables and patches are original. Install at your own risk.

@@ -37,7 +37,7 @@ F["CATS"] = F["CATS"][0].upper() + F["CATS"][1:]
 F["LD"] = json.dumps({"@context": "https://schema.org", "@type": "SoftwareApplication", "name": f"{name} for the M-VAVE FM-1", "alternateName": ["PEAK FM-1 firmware", "M-VAVE FM-1 custom firmware"],
     "applicationCategory": "MultimediaApplication", "applicationSubCategory": "Synthesizer firmware", "operatingSystem": "M-VAVE FM-1", "softwareVersion": version, "url": CONF["site"], "image": CONF["site"] + "img/card.png",
     "description": f"Free, open source firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer with {F['COUNT']} sounds, a step sequencer and stereo USB audio.",
-    "downloadUrl": CONF["site"] + F["PKG"], "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": CONF["author"], "url": CONF["repo"]}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, separators=(",", ":"))
+    "downloadUrl": CONF["site"] + F["PKG"], "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": CONF["author"], "url": CONF["repo"], "sameAs": ["https://www.instagram.com/archivone/"]}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, separators=(",", ":"))
 for k, v in F.items(): h = h.replace("{{" + k + "}}", v)
 assert "{{" not in h, re.findall(r"{{\w+}}", h)
 (out / "index.html").write_text(h)
