@@ -1,0 +1,12 @@
+# the metronome is heard, and not in what the computer records: an empty pattern, recorded over USB
+wait 700
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+tap REC
+peakreset
+usb_rec click.wav
+tap PLAY
+wait 3500
+usb_recstop
+expect peak_db_min -40

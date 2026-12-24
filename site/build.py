@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Make the site: site/src and a release package -> site/dist (what GitHub Pages serves).
+   site/build.py app/build/peak-0.9.fwsc 0.9"""
+import hashlib, json, re, shutil, sys, tomllib
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "fm1-base" / "tools"))
+from make_site import product_of, tool_pages  # noqa: E402
+CONF = tomllib.loads((ROOT / "app" / "fm1.toml").read_text())
+HARDWARE_TESTED = "0.12"            # the last version installed, played over MIDI and recorded over USB on a real FM-1
+pkg, version = Path(sys.argv[1]), sys.argv[2]
+raw, src, out = pkg.read_bytes(), ROOT / "site" / "src", ROOT / "site" / "dist"
+product, sha, name = product_of(raw), hashlib.sha256(raw).hexdigest(), CONF["title"]
+assert product == CONF["id_prefix"] + "%02d%02d%02d" % tuple(int(x) for x in (version.split(".") + ["0", "0"])[:3]), product
+if out.exists(): shutil.rmtree(out)
+shutil.copytree(src, out)
+(out / "firmware").mkdir(); shutil.copy(pkg, out / "firmware" / pkg.name)
+(out / ".nojekyll").write_text("")
+for f, page in tool_pages(ROOT / "app").items():                  # the backup page (fm1-base's)
+    (out / f).parent.mkdir(parents=True, exist_ok=True); 
+    page = page.replace("</style>", ":root, :root:not([data-theme=\"light\"]) { --ground: #dbe5eb; --ink: #0b1319; --muted: #34495a; --rule: #b5c5d0; --accent: #17191b; --teal: #4a7494; --card: #e8eff3; --accent-ink: #0b1319; --on-accent: #fff; color-scheme: light; }\n.back { display: inline-block; margin-bottom: 1.6rem; font: 700 1.2rem 'Barlow Semi Condensed', sans-serif; color: var(--ink); text-decoration: none; }\n</style>", 1)
+    page = page.replace("<h1>", '<a class="back" href="../">' + CONF["name"] + '</a>\n<h1>', 1); (out / f).write_text(page)
+beta = (f'<p class="beta">Version {version} is a beta. ' + (f"Every patch and control has been tested on one real FM-1, driven from a computer." if HARDWARE_TESTED == version else f"Version {HARDWARE_TESTED} has been installed, played over MIDI and recorded over USB on one FM-1; {version} adds sounds, a sequencer and free tuning, and has been tested in an FM-1 emulator.") + " Tell us how it goes on yours.</p>")
+F = {"NAME": name, "VERSION": version, "REPO": CONF["repo"], "SITE": CONF["site"], "AUTHOR": CONF["author"], "LICENCE": CONF["licence"], "PKG": f"firmware/{pkg.name}", "SIZE": str(round(len(raw) / 1000)), "SHA": sha, "BETA": beta}
+PRE = re.findall(r'\{"([^"]+)", CAT_(\w+), \w+\}', (ROOT / "app/dsp/presets.c").read_text())     # the patches, in the firmware's order
+CATS = {}
+for n, c in PRE: CATS[c] = CATS.get(c, 0) + (n != "INIT")
+h = (out / "index.html").read_text()
+SAY = {"STRING": "strings", "PERC": "percussion", "FX": "effects", "SYNTH": "classic synths", "KEYS": "keys", "BASS": "basses", "ARP": "arpeggios", "POLY": "poly", "MOTION": "motion", "AMBIENT": "ambient"}
+F["COUNT"] = str(sum(CATS.values()))
+F["CATS"] = ", ".join(f"{SAY.get(c, c.lower() + 's')} {n}" for c, n in CATS.items()).capitalize() + "."
+for k, v in F.items(): h = h.replace("{{" + k + "}}", v)
+assert "{{" not in h, re.findall(r"{{\w+}}", h)
+(out / "index.html").write_text(h)
+meta = {"patches": {n: [c, i + 1] for i, (n, c) in enumerate(PRE)}, "name": name, "version": version, "product": product, "prefix": CONF["id_prefix"], "sha256": sha, "pkg": F["PKG"]}
+j = (out / "main.js").read_text().replace("/*META*/{}", json.dumps(meta)); assert '"sha256"' in j
+(out / "main.js").write_text(j)
+print("site", out, f"{sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) / 1e6:.1f} MB", product)

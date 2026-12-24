@@ -1,0 +1,72 @@
+# the screens, one of each kind
+splashshot 00-splash.png
+wait 700
+shot 01-home.png
+key 7 down 100 40
+key 11 down 90
+key 14 down 95
+wait 1800
+shot 02-home-playing.png
+key 7 up
+key 11 up
+key 14 up
+turn PRESET 3 60
+wait 400
+turn K3 14 30
+wait 60
+shot 03-home-macro.png
+tap SEL
+wait 100
+turn K2 30 20
+wait 60
+shot 04-osc1.png
+turn SELECT 2
+wait 100
+shot 05-osc1-shape.png
+tap EDIT
+wait 1300
+turn K1 60 20
+wait 60
+shot 06-filter.png
+tap EDIT
+wait 1300
+shot 07-mixer.png
+tap ENV
+wait 1300
+turn K3 -20 20
+wait 60
+shot 08-env.png
+tap LFO
+wait 1300
+shot 09-lfo.png
+turn SELECT 18 60
+wait 1300
+shot 10-matrix.png
+tap FX
+wait 1300
+turn K4 20 20
+wait 60
+shot 11-fx.png
+tap ARP
+key 7 down 100
+key 10 down 100
+wait 1400
+shot 12-arp.png
+key 7 up
+key 10 up
+tap GLO
+wait 1300
+shot 13-voice.png
+turn SELECT 4 60
+wait 1300
+shot 14-settings.png
+tap SAVE
+wait 1300
+tap HOME
+wait 200
+tap SAVE
+wait 100
+turn K1 2 40
+turn K2 4 40
+wait 100
+shot 15-save.png

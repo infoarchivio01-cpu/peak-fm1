@@ -1,0 +1,57 @@
+# the map, the line of help, a new patch, saving it: as pictures
+wait 700
+expect helpwide 0
+press HOME
+wait 500
+shot h1-home-held.png
+tap SAVE
+release HOME
+wait 1300
+expect edited 1
+shot h2-new.png
+tap SEL
+wait 100
+shot h3-osc.png
+turn K2 6 60
+wait 60
+shot h4-osc-knob.png
+turn SELECT 1
+turn K3 5 60
+wait 60
+shot h5-pitch.png
+tap EDIT
+turn K3 9 60
+wait 60
+shot h6-filter.png
+tap LFO
+turn SELECT 6 60
+wait 60
+turn K4 6 60
+wait 60
+shot h7-matrix.png
+tap SEQ
+wait 60
+turn K2 1
+wait 60
+shot h8-seq.png
+tap HOME
+wait 1300
+shot h9-edited.png
+tap SAVE
+wait 60
+shot ha-save.png
+tap SAVE
+wait 1400
+expect edited 0
+expect patch 175
+shot hb-saved.png
+turn ALGO -3
+tap SAVE
+wait 60
+shot hc-replace.png
+turn K4 1
+wait 1300
+shot hd-erase.png
+tap SAVE
+wait 300
+expect patch 0

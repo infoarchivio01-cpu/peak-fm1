@@ -1,0 +1,11 @@
+build/
+app/build/
+site/dist/
+emu/
+demo/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.fwsc
+app/docs/

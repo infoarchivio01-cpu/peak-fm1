@@ -1,0 +1,127 @@
+# PEAK in the host simulator: notes, patches, arpeggiator, latch, MIDI, saving across a restart, USB audio
+wait 700
+expect patch 0
+expect voices 0
+key 7 down 100
+key 11 down 100
+wait 100
+expect voices 2
+key 7 up
+key 11 up
+# a patch chosen while another plays; loaded when the knob rests
+turn PRESET 5
+wait 400
+expect patch 5
+# HOME, SELECT: the next category
+turn SELECT 1
+wait 400
+expect patch 10
+# the filter from any page; edited shown
+tap ENV
+turn ALGO -10 20
+wait 50
+expect edited 1
+# latch: the chord stays, a new one takes its place, latch off lets go
+tap HOME
+press HOME
+tap SEQ
+release HOME
+wait 50
+expect latch 1
+key 3 down
+key 7 down
+wait 200
+key 3 up
+key 7 up
+wait 200
+expect voices 2
+press HOME
+tap SEQ
+release HOME
+wait 50
+expect latch 0
+# the arpeggiator: on, played, off (a patch with a quick attack)
+midi C0 54 00
+wait 400
+expect patch 84
+tap ARP
+wait 50
+expect arp 1
+key 5 down
+key 9 down
+key 12 down
+wait 900
+peakreset
+wait 500
+expect peak_db_min -40
+key 5 up
+key 9 up
+key 12 up
+wait 50
+tap ARP
+wait 50
+expect arp 0
+# the original's controller numbers: CC 79 resonance, CC 29 + 61 filter frequency, CC 74 as well
+midi B0 4F 64
+wait 60
+expect RES 100
+midi B0 1D 40
+wait 60
+expect FRQ >126
+expect FRQ <130
+midi B0 4A 00
+wait 60
+expect FRQ 1
+# a Program Change picks a patch
+midi C0 28 00
+wait 400
+expect patch 40
+# MIDI clock from the computer: 21 ms a tick is 119 bpm
+clock 60 21
+expect bpm >116
+expect bpm <122
+# save as a user patch, restart, and it is there
+tap HOME
+turn PRESET -40 10
+wait 400
+turn ALGO -5 60
+tap SAVE
+wait 50
+tap SAVE
+wait 300
+expect patch 175
+expect edited 0
+expect store_writes 1
+tap GLO
+turn SELECT 4 60
+tap SAVE
+wait 100
+expect store_writes 2
+reboot
+wait 900
+expect patch 175
+# the computer records the USB audio input: at full level, whatever MASTER says
+master 200
+usb_rec usb.wav
+key 7 down 110
+key 11 down 110
+key 14 down 110
+wait 3000
+usb_recstop
+expect usb_rec_frames >130000
+key 7 up
+key 11 up
+key 14 up
+# MIDI notes of the keys go to the computer
+out
+key 7 down
+wait 40
+key 7 up
+wait 40
+expect_out USB 80 3C 00
+# Bank Select and Program Change reach the patches past 128
+midi B0 20 01
+midi C0 05 00
+wait 400
+expect patch 133
+midi B0 20 00

@@ -1,0 +1,78 @@
+# a backup of a patch and a pattern, both erased, the backup put back: SEL says yes, and everything is as it was
+wait 700
+turn ALGO -7 60
+tap SAVE
+wait 60
+turn K2 2
+tap SAVE
+wait 300
+expect patch 175
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+tap REC
+key 7 down 100
+key 10 down 100
+wait 40
+key 7 up
+key 10 up
+wait 30
+tap REC
+tap SAVE
+wait 300
+expect sc0 2
+backup out:t.bak
+wait 200
+# erased: the patch by the save page, the pattern by TOOLS
+tap HOME
+tap SAVE
+wait 60
+turn K4 1
+tap SAVE
+wait 300
+expect patch 0
+tap SEQ
+turn SELECT 6 40
+turn K1 1
+tap SAVE
+wait 60
+expect sc0 0
+tap SEQ
+wait 60
+turn SELECT 3 40
+tap SAVE
+wait 200
+# while the sequencer plays, no restore
+tap PLAY
+wait 100
+restore out:t.bak
+expect restore_rc 10
+tap PLAY
+wait 100
+restore out:t.bak
+expect restore_rc 0
+wait 300
+tap HOME
+turn SELECT -1
+wait 400
+expect patch 175
+shot restored.png
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+wait 60
+expect pat 15
+expect sc0 2
+# a damaged file changes nothing
+backup_damage out:t.bak
+restore out:t.bak
+expect restore_rc >0
+wait 100
+expect sc0 2
+tap HOME
+wait 60
+turn SELECT 1
+wait 300
+turn SELECT -1
+wait 300
+expect patch 175

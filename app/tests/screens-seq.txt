@@ -1,0 +1,60 @@
+# the sequencer's pages and TUNING, as pictures
+wait 700
+tap SEQ
+turn SELECT 3 40
+turn K1 3 40
+turn SELECT -3 40
+tap PLAY
+wait 900
+shot 20-seq-chords.png
+turn SELECT 3 40
+turn K1 -2 40
+wait 1500
+turn SELECT -3 40
+wait 2800
+shot 21-seq-acid.png
+turn SELECT 1
+wait 60
+turn K1 5 40
+wait 60
+shot 22-seq-step.png
+turn SELECT 1
+wait 60
+shot 23-seq-stepkeys.png
+key w4 down
+wait 60
+shot 24-seq-stepheld.png
+key w4 up
+turn SELECT 1
+turn K1 4 40
+wait 60
+shot 25-seq-patterns.png
+turn SELECT 1
+turn K2 7 40
+turn K1 9 40
+wait 60
+shot 26-seq-scale.png
+tap REC
+turn ALGO 5 60
+turn ALGO -9 60
+wait 200
+tap REC
+turn SELECT 1
+wait 60
+shot 27-seq-moves.png
+turn SELECT 1
+wait 60
+shot 28-seq-tools.png
+press HOME
+wait 600
+shot 29-home-held.png
+release HOME
+tap PLAY
+tap SEL
+turn SELECT 12 60
+wait 60
+turn K1 -30 20
+turn K2 14 20
+turn K3 20 20
+wait 1300
+shot 30-tuning.png

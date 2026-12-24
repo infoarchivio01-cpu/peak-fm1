@@ -1,0 +1,35 @@
+diff --git a/tools/gen_font.py b/tools/gen_font.py
+index deba7d8..4bc7bad 100755
+--- a/tools/gen_font.py
++++ b/tools/gen_font.py
+@@ -171,9 +171,12 @@ def render(ttf, px, scale, pixel, first, last):
+         font.set_variation_by_axes([float(axes.get(n.lower()[:4], axes.get(n, 0)) or a["default"])
+                                     for n, a in zip(names, font.get_variation_axes())])
+     feats = None if pixel else ["tnum"]
+-    if feats and not features.check("raqm"):           # (Pillow's raqm needs FriBiDi, loaded at run time)
+-        raise SystemExit("gen_font: Pillow has no raqm for the tabular figures: install FriBiDi "
+-                         "(macOS: brew install fribidi; Debian / Ubuntu: libfribidi0)")
++    # PEAK: without FriBiDi (Pillow's raqm) the tabular figures are made here: every digit takes the widest one's
++    # advance and is centred in it, so nothing has to be installed on the system.
++    own_tnum = bool(feats) and not features.check("raqm")
++    if own_tnum:
++        feats = None
++    digit_adv = max(int(round(font.getlength(d))) for d in "0123456789") if own_tnum else 0
+     asc, desc = font.getmetrics()
+     top = max(0, font.getbbox("A8|(", features=feats)[1] - 1)
+     h = asc + desc - top
+@@ -181,9 +184,13 @@ def render(ttf, px, scale, pixel, first, last):
+     for c in range(first, last + 1):
+         ch = chr(c)
+         adv = int(round(font.getlength(ch, features=feats)))
++        dx = 0
++        if own_tnum and ch.isdigit():
++            dx = (digit_adv - adv) // 2
++            adv = digit_adv
+         bw = adv + 2 * PAD
+         img = Image.new("L", (bw, asc + desc), 0)
+-        ImageDraw.Draw(img).text((PAD, 0), ch, font=font, fill=255, features=feats)
++        ImageDraw.Draw(img).text((PAD + dx, 0), ch, font=font, fill=255, features=feats)
+         img = img.crop((0, top, bw, top + h))
+         px_ = [(15 if v >= 128 else 0) if pixel else min(15, (v + 8) // 17) for v in img.tobytes()]
+         glyphs.append((adv * scale, bw * scale, upscale(px_, bw, h, scale)))

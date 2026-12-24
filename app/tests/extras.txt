@@ -1,0 +1,258 @@
+# the count-in, undo, erase, tap tempo, chords from one key, a random sound, the edit that comes back
+wait 700
+# an empty pattern; REC, PLAY: four beats are counted, then it records
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+wait 30
+expect pat 15
+tap REC
+tap PLAY
+wait 500
+expect count 1
+expect step -1
+# a note in the middle of the count is not recorded
+key 7 down 100
+wait 100
+key 7 up
+expect so0 0
+wait 1350
+# one a moment early is the first step
+key 9 down 100
+wait 200
+expect count 0
+expect so0 1
+key 9 up
+wait 700
+key 12 down 100
+wait 100
+key 12 up
+wait 1200
+# OCT- held empties the steps that pass
+press OCT-
+wait 2100
+release OCT-
+expect so0 0
+# OCT+ takes the whole recording back; TOOLS' UNDO brings it again
+key 14 down 100
+wait 60
+key 14 up
+wait 60
+tap OCT+
+wait 40
+expect sn0 0
+expect octave 2
+tap REC
+tap PLAY
+wait 60
+expect seq 0
+# tap tempo with HOME held
+press HOME
+tap ARP
+wait 400
+tap ARP
+wait 400
+tap ARP
+wait 400
+tap ARP
+wait 30
+release HOME
+expect bpm >110
+expect bpm <150
+expect arp 0
+# one key, a chord: recorded whole, step by step
+tap GLO
+wait 30
+turn SELECT 1
+turn K1 8 60
+wait 40
+shot chord.png
+expect chord 8
+key 7 down 100
+wait 200
+expect voices >3
+key 7 up
+tap SEQ
+tap REC
+key 7 down 100
+wait 60
+key 7 up
+wait 40
+expect sc0 4
+expect cursor 1
+tap REC
+# MINE: the keys held while it is chosen
+tap GLO
+wait 30
+turn SELECT 1
+key 4 down 90
+wait 30
+turn K1 7 60
+wait 30
+key 4 up
+expect chord 15
+turn K1 -15 40
+expect chord 0
+# an edit lost to another patch comes back with HOME + EDIT; again, the stored one
+tap HOME
+turn PRESET 2 60
+wait 400
+expect patch 2
+turn ALGO -9 60
+wait 40
+expect edited 1
+turn PRESET 1 60
+wait 400
+expect patch 3
+expect edited 0
+press HOME
+tap EDIT
+release HOME
+wait 40
+expect patch 2
+expect edited 1
+press HOME
+tap EDIT
+release HOME
+wait 40
+expect patch 2
+expect edited 0
+# a random sound, and the way back
+press HOME
+wait 500
+shot home-held.png
+tap GLO
+wait 40
+release HOME
+wait 40
+expect edited 1
+key 7 down 100
+wait 600
+expect voices >0
+key 7 up
+press HOME
+tap EDIT
+release HOME
+wait 40
+expect edited 0
+# a user patch saved, there after a restart, then erased
+tap HOME
+tap SAVE
+wait 60
+turn PRESET 31 20
+wait 40
+tap SAVE
+wait 100
+expect patch 206
+reboot
+wait 900
+turn SELECT -1
+wait 400
+turn PRESET 31 20
+wait 400
+expect patch 206
+tap SAVE
+wait 60
+turn K4 1
+wait 60
+shot erase.png
+tap SAVE
+wait 300
+expect patch 0
+reboot
+wait 900
+# the metronome: off and on with HOME + OCT+, and as it was left after a restart
+expect click 1
+press HOME
+tap OCT+
+release HOME
+expect click 0
+expect octave 2
+tap GLO
+wait 30
+turn SELECT -1 60
+wait 40
+tap SAVE
+wait 60
+reboot
+wait 900
+expect click 0
+press HOME
+wait 500
+shot home-held.png
+tap OCT+
+release HOME
+expect click 1
+# the computer's tempo, read over two beats: 24 ticks a beat of 14 ms are 178.6, of 20 ms 125
+midi FA 00 00
+clock 96 14
+expect tempo10 >1775
+expect tempo10 <1797
+clock 60 20
+expect tempo10 >1240
+expect tempo10 <1260
+midi FC 00 00
+wait 100
+# work replaced by a new patch or a random sound, by mistake: HOME + EDIT brings it back
+tap HOME
+turn PRESET 4 60
+wait 400
+turn ALGO -11 60
+wait 40
+expect edited 1
+press HOME
+tap SAVE
+release HOME
+wait 60
+expect patch 77
+press HOME
+tap EDIT
+release HOME
+wait 60
+expect patch 4
+expect edited 1
+press HOME
+tap GLO
+tap GLO
+tap GLO
+tap EDIT
+release HOME
+wait 60
+expect patch 4
+expect edited 1
+# and once more: the original, and the work again
+press HOME
+tap EDIT
+release HOME
+wait 60
+expect edited 0
+press HOME
+tap EDIT
+release HOME
+wait 60
+expect edited 1
+# a random sound that was then changed is work itself
+press HOME
+tap GLO
+release HOME
+turn ALGO -4 60
+press HOME
+tap SAVE
+tap EDIT
+release HOME
+wait 60
+expect edited 1
+expect patch 4
+# another's clock at 125 stops: PEAK stays there, TEMPO says so, and answers at once
+midi FA 00 00
+clock 100 20
+midi FC 00 00
+wait 900
+expect tempo10 1250
+expect bpm 125
+tap GLO
+turn SELECT 3 60
+turn K1 -5 60
+wait 60
+expect bpm 120
+expect tempo10 1200

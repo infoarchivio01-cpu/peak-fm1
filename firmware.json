@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "peak",
+  "name": "PEAK",
+  "author": "ArchivOne",
+  "license": "MPL-2.0",
+  "tagline": "an eight-voice synthesizer after the Peak's architecture",
+  "description": "An eight-voice polyphonic synthesizer for the M-VAVE FM-1: three oscillators a voice with wavetables, sync and FM, a 12 / 24 dB filter with overdrive, three envelopes, four LFOs, a 16-slot matrix, and distortion, chorus, delay and a shimmer reverb. 174 patches from ambient pads and textures to techno basses and drums, 32 of your own, and stereo USB audio straight into your DAW.",
+  "tags": ["synth", "ambient"],
+  "install": "https://infoarchivio01-cpu.github.io/peak-fm1/#install",
+  "site": "https://infoarchivio01-cpu.github.io/peak-fm1/",
+  "source": "https://github.com/infoarchivio01-cpu/peak-fm1",
+  "screenshot": "docs/img/screen-home.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader", "backup"]
+  },
+  "credits": "Built on fm1-base and felucca-bsp (MPL-2.0)."
+}

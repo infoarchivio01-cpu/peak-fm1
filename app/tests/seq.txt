@@ -1,0 +1,203 @@
+# PEAK's sequencer in the host simulator
+wait 700
+# PLAY starts and stops it, with any patch, from any page
+tap PLAY
+wait 300
+expect seq 1
+expect voices >0
+peakreset
+wait 600
+expect peak_db_min -40
+turn PRESET 3 30
+wait 500
+expect patch 3
+expect seq 1
+tap PLAY
+wait 60
+expect seq 0
+expect step -1
+# the last pattern is empty: step recording, a chord, a rest, a note
+tap SEQ
+wait 30
+expect page 61
+turn SELECT 3 40
+turn K1 15 30
+wait 30
+expect pat 15
+turn SELECT -3 40
+tap REC
+wait 30
+expect rec 1
+key 7 down 110
+key 10 down 100
+key 14 down 90
+wait 60
+key 7 up
+key 10 up
+key 14 up
+wait 30
+expect cursor 1
+expect sc0 3
+tap OCT+
+wait 30
+expect cursor 2
+expect so1 0
+key 9 down 80
+wait 30
+key 9 up
+wait 30
+expect sn2 62
+expect cursor 3
+tap REC
+wait 30
+expect rec 0
+# the knobs change the step: its note, length, velocity
+turn K1 -1
+wait 20
+turn K2 2 120
+wait 20
+expect sn2 64
+turn K3 -2 120
+wait 20
+expect sg2 4
+# STEP KEYS: a white key puts a step on, again off; held, the knobs change it
+turn SELECT 2 60
+wait 30
+key w4 down
+wait 30
+key w4 up
+wait 30
+expect so4 1
+key w4 down
+wait 30
+key w4 up
+wait 30
+expect so4 0
+key w8 down
+wait 30
+turn K1 3 120
+wait 30
+key w8 up
+wait 30
+expect so8 1
+# length by its knob; the pattern doubled by TOOLS
+turn K1 -8 120
+wait 30
+expect len 8
+turn SELECT 4 60
+wait 30
+turn K1 4 60
+wait 30
+tap SAVE
+wait 30
+expect len 16
+expect so8 1
+# live recording: a note played while it runs lands on a step; a knob turned is a movement, and the patch comes back
+tap SEQ
+tap PLAY
+tap REC
+wait 200
+key 12 down 120
+wait 150
+key 12 up
+turn ALGO -6 120
+wait 100
+expect lane0 51
+tap REC
+tap PLAY
+wait 60
+expect edited 0
+# saved only when stopped, and there after a restart
+expect seqdirty >0
+tap SAVE
+wait 60
+expect seqdirty 0
+expect store_writes 1
+reboot
+wait 800
+tap SEQ
+turn SELECT 3 40
+turn K1 15 30
+wait 30
+expect pat 15
+expect len 16
+expect sc0 3
+expect lane0 51
+# MIDI Start and Stop from the computer, on its clock
+# (CLOCK on TEMPO: Start is not for the sequencer; on TEMPO+SEQ it is)
+midi FA 00 00
+clock 13 21
+expect seq 0
+midi FC 00 00
+tap GLO
+turn SELECT 3 60
+turn K2 1
+tap SEQ
+turn SELECT 3 40
+wait 700
+midi FA 00 00
+clock 13 21
+expect seq 1
+expect step 2
+midi FC 00 00
+wait 60
+expect seq 0
+# a pattern chosen while another plays waits for its end
+turn K1 -15 30
+wait 20
+expect pat 0
+tap PLAY
+wait 100
+turn K1 2 100
+wait 20
+expect pat 0
+wait 2100
+expect pat 2
+tap PLAY
+wait 50
+# HOME held: PLAY is ANIMATE 1, SEQ is latch; the sequencer is left alone
+press HOME
+wait 30
+press PLAY
+wait 30
+expect seq 0
+release PLAY
+tap SEQ
+wait 30
+expect latch 1
+tap SEQ
+wait 30
+expect latch 0
+release HOME
+# random lines, and every tool, leave something playable
+tap SEQ
+turn SELECT 6 40
+wait 30
+tap SAVE
+wait 30
+turn K1 9 40
+tap SAVE
+wait 30
+tap PLAY
+wait 500
+expect seq 1
+expect voices >0
+# PLAY by hand while another's clock runs: in on the bar, not before
+tap PLAY
+wait 60
+expect seq 0
+tap GLO
+turn SELECT 3 60
+turn K2 -1
+wait 700
+midi FA 00 00
+clock 30 10
+tap PLAY
+expect step -1
+clock 60 10
+expect step -1
+clock 12 10
+expect step >-1
+midi FC 00 00
+wait 700
+tap PLAY

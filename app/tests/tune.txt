@@ -1,0 +1,45 @@
+# TUNE: free tuning of the oscillators, in the host simulator
+wait 700
+turn PRESET 1 30
+wait 400
+# OSC 1 PITCH: slowly two cents at a time
+tap SEL
+turn SELECT 1 60
+wait 30
+expect page 2
+turn K1 -120 20
+wait 30
+expect tune1 -6000
+turn K1 3 120
+wait 30
+expect tune1 -5994
+expect edited 1
+turn K1 5 120
+wait 30
+expect tune1 -5984
+# COARSE still in whole semitones
+turn K2 7 120
+wait 30
+expect tune1 -5284
+shot tune-1.png
+# spun, it goes to the end of its five octaves and stays there
+turn K1 120 20
+wait 30
+expect tune1 6000
+turn K1 -120 20
+wait 30
+expect tune1 -6000
+# TUNING: the three together
+turn SELECT 11 60
+wait 30
+expect page 13
+turn K1 60 20
+turn K1 -30 20
+turn K2 12 20
+turn K3 -9 20
+wait 40
+shot tune-2.png
+key 7 down 100
+wait 300
+expect voices >0
+key 7 up

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}} for the M-VAVE FM-1</title>
+<meta name="description" content="Free firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer. Try it in the browser, or install it over USB.">
+<meta property="og:title" content="{{NAME}} for the M-VAVE FM-1">
+<meta property="og:description" content="An eight-voice synth for ambient, pads, textures and techno. Free, open source, installed from the browser.">
+<meta property="og:image" content="{{SITE}}img/card.png">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+<header class="top">
+  <a class="mark" href="#top">{{NAME}}</a>
+  <nav aria-label="Page">
+    <a href="#sound">Sound</a><a href="#first">First patch</a><a href="#sequencer">Sequencer</a><a href="#play">Playing it</a><a href="#install">Install</a><a href="{{REPO}}">Source</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="hero-text">
+    <h1>An eight-voice polysynth inside your FM‑1</h1>
+    <p class="lead">{{NAME}} is free firmware for the M‑VAVE FM‑1. It swaps the FM engine for three oscillators a voice, a filter that growls and long, glowing effects, and sends stereo audio to your computer over the USB cable.</p>
+    <p class="keys">
+      <button class="key" id="try" type="button">Try it in the browser</button>
+      <a class="key" href="#install">Install it on an FM‑1</a>
+    </p>
+    <div class="listen" role="group" aria-label="Demos">
+      <button class="play" type="button" data-demo="ambient" aria-pressed="false"><i></i><span>Ambient demo</span><time>1:51</time></button>
+      <button class="play" type="button" data-demo="techno" aria-pressed="false"><i></i><span>Techno demo</span><time>1:30</time></button>
+      <button class="play" type="button" data-demo="poly" aria-pressed="false"><i></i><span>Poly and keys</span><time>0:52</time></button>
+      <button class="play" type="button" data-demo="seq" aria-pressed="false"><i></i><span>The sequencer, one take</span><time>0:56</time></button>
+      <button class="play" type="button" data-demo="loop" aria-pressed="false"><i></i><span>A loop in layers</span><time>0:35</time></button>
+    </div>
+  </div>
+  <div class="unit" id="unit" role="img" aria-label="An FM-1 running {{NAME}}. Its screen shows the patch playing and a ridge of sound waves."><canvas id="lcd" width="480" height="480"></canvas></div>
+</section>
+{{BETA}}
+
+<section class="sound" id="sound">
+  <h2>What is in it</h2>
+  <div class="path" aria-label="Signal path of a voice">
+    <div><h3>Oscillators</h3><p>Three a voice: sine, triangle, saw, pulse or one of 16 wavetables. Tune each one freely over ten octaves, let it ignore the keys, or slow it below hearing and let it shake the others.</p></div>
+    <div><h3>Filter</h3><p>Low, band or high pass at 12 or 24 dB, with drive before and after it. It sings in tune at full resonance.</p></div>
+    <div><h3>Movement</h3><p>Three envelopes, four LFOs and a 16-slot matrix where two sources multiply. The keys sense velocity and pressure.</p></div>
+    <div><h3>Effects</h3><p>Distortion, chorus, a delay of up to 1.4 seconds and a reverb with shimmer, side by side or in any order.</p></div>
+  </div>
+
+  <h2 id="patches">{{COUNT}} sounds to start from, 32 places for yours</h2>
+  <p class="note">Pick a moment in a demo to hear that patch. These were rendered by the same code that runs on the FM‑1. The loop in layers is nine patches recorded one by one, as you would in a DAW.</p>
+  <div class="tracks">
+    <div><h3>Ambient, pads and textures</h3><ol id="ch-ambient"></ol></div>
+    <div><h3>Techno</h3><ol id="ch-techno"></ol></div>
+    <div><h3>Poly, keys and plucks</h3><ol id="ch-poly"></ol></div>
+  </div>
+  <p class="cats">{{CATS}}</p>
+</section>
+
+<section class="sound" id="first">
+  <h2>Make a patch in six buttons</h2>
+  <p class="note">Hold Home and press Save. You start from one plain saw, and the screen lists what to press next. The row at the top shows where you are, and a line in plain words says what the knob in your hand does. Press Save twice and the patch is yours.</p>
+</section>
+<section class="screens" aria-label="Making a patch">
+  <figure><img src="img/new.png" width="240" height="240" alt="A new patch: the six buttons to go through, in order"><figcaption>A new patch</figcaption></figure>
+  <figure><img src="img/help.png" width="240" height="240" alt="The oscillator page. Shape is being turned, and the line reads: the tone of the wave"><figcaption>Waves</figcaption></figure>
+  <figure><img src="img/filter.png" width="240" height="240" alt="The filter page with its response curve"><figcaption>Filter</figcaption></figure>
+  <figure><img src="img/env.png" width="240" height="240" alt="The amplitude envelope drawn as a curve"><figcaption>Envelope</figcaption></figure>
+  <figure><img src="img/matrix.png" width="240" height="240" alt="A matrix slot: two sources multiplied into a destination"><figcaption>Matrix</figcaption></figure>
+  <figure><img src="img/fx.png" width="240" height="240" alt="The effects as four bars: distortion, chorus, delay, reverb"><figcaption>Effects</figcaption></figure>
+  <figure><img src="img/save.png" width="240" height="240" alt="The save page: place, name, and a bar that says Press Save to keep it here"><figcaption>Save</figcaption></figure>
+</section>
+
+<section class="sound" id="sequencer">
+  <h2>A sequencer for any sound</h2>
+  <p class="note">Press Play and the pattern runs on the patch you are on. Change the patch and it carries on with the new sound; press Play again and it stops.</p>
+  <div class="path">
+    <div><h3>Steps</h3><p>16 patterns of up to 64 steps. Each step holds up to four notes, with its own length, velocity, chance, one to four strikes and a slide.</p></div>
+    <div><h3>Recording</h3><p>A bar is counted, you play, and your notes land on the steps. Or enter them one by one. Knob movements are recorded too, and a take can be undone.</p></div>
+    <div><h3>While it plays</h3><p>The white keys switch steps on and off, or the whole keyboard transposes the pattern. Five running orders, swing, eleven scales and variations.</p></div>
+    <div><h3>With a computer</h3><p>It follows your DAW or groovebox and comes in on the bar, can start and stop with it, and can send its notes out over USB MIDI.</p></div>
+  </div>
+</section>
+
+<section class="screens" aria-label="Sequencer and tuning screens">
+  <figure><img src="img/seq.png" width="240" height="240" alt="Sixteen steps of a bass line drawn as notes, the one playing lit"><figcaption>Sequence</figcaption></figure>
+  <figure><img src="img/stepkeys.png" width="240" height="240" alt="Sixteen squares, one for each white key, with the active steps lit"><figcaption>Step keys</figcaption></figure>
+  <figure><img src="img/tuning.png" width="240" height="240" alt="Three oscillators placed on a ruler of ten octaves"><figcaption>Free tuning</figcaption></figure>
+</section>
+
+<section class="playing" id="play">
+  <div>
+    <h2>Playing it</h2>
+    <p>The four knobs always do what the screen shows. These controls work from every page.</p>
+    <dl>
+      <dt>Presets</dt><dd>Choose a patch</dd>
+      <dt>Algorithm</dt><dd>Open and close the filter</dd>
+      <dt>Play and Rec</dt><dd>Start, stop and record the sequencer</dd>
+      <dt>Seq</dt><dd>The sequencer's pages</dd>
+      <dt>Home, held</dt><dd>With Play or Rec, animate the filter or the echo and reverb. With Seq, keep the chord on. With Save, start a new patch. With Glo, get a random sound. With Edit, bring back an edit you lost. With Arp, tap the tempo. With Oct+, switch the metronome</dd>
+      <dt>Arp</dt><dd>Arpeggiator on and off, with 33 rhythms</dd>
+      <dt>Home</dt><dd>Four macros that suit any patch: timbre, motion, space, soft</dd>
+    </dl>
+    <p><a href="{{REPO}}/blob/main/docs/MANUAL.md">Read the manual</a></p>
+  </div>
+  <div>
+    <h2>Recording it in Ableton Live</h2>
+    <ol class="steps">
+      <li>Connect the FM‑1 with a USB data cable.</li>
+      <li>In Live's audio settings, choose {{NAME}} FM-1 as the input device, at 44.1 kHz.</li>
+      <li>Set an audio track to Ext. In 1/2 and record. The USB signal stays at full level wherever the Master knob is.</li>
+    </ol>
+    <p>Send MIDI clock from Live and the sequencer, arpeggiator, delay and LFOs follow its tempo. Any other DAW works the same way.</p>
+    <h3>Without a computer</h3>
+    <p>The MIDI jack takes notes, clock and Start, so an Akai Force, an MPC or any groovebox can play it, with the headphone output into its inputs. The <a href="{{REPO}}/blob/main/docs/MANUAL.md#without-a-computer-with-an-akai-force-an-mpc-or-another-groovebox">manual</a> has the cables and settings.</p>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="install-text">
+    <h2>Install</h2>
+    <p>Everything happens on this page, over USB. Use Chrome or Edge on a Mac, Windows or Linux computer.</p>
+    <ol class="flow">
+      <li id="s1">
+        <h3>Connect the FM‑1 and switch it on</h3>
+        <p>Use a cable that carries data, not one that only charges. Close Ableton Live and other music apps, which can hold the MIDI port.</p>
+      </li>
+      <li id="s2">
+        <h3>Find it</h3>
+        <p>The browser asks for permission to use MIDI. The page reads which firmware is on the FM‑1 and writes nothing.</p>
+        <button class="key" id="detect" type="button">Detect my FM‑1</button>
+        <p class="result" id="found" role="status"></p>
+        <div id="ports" hidden><p>Is it listed under another name?</p><ul></ul></div>
+      </li>
+      <li id="s3" class="off">
+        <h3>Install the firmware</h3>
+        <p id="replaces">This replaces the firmware on the FM‑1. Sounds and songs saved by the other firmware may be lost, so back them up with its own tools first.</p>
+        <label><input type="checkbox" id="agree" disabled> <span>I have a copy of anything I want to keep</span></label>
+        <button class="key" id="go" type="button" disabled>Install firmware</button>
+        <div class="bar" id="bar" role="progressbar" aria-label="Installing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
+        <p class="result" id="status" role="status"></p>
+        <p class="result bad" id="alert" role="alert"></p>
+      </li>
+    </ol>
+    <details>
+      <summary>Back up your patches</summary>
+      <p>The <a href="backup/">backup page</a> saves your patches, patterns and settings from {{NAME}} to a file, and puts them back. An update keeps them where they are.</p>
+    </details>
+    <details>
+      <summary>Go back to M‑VAVE's own firmware</summary>
+      <p>M‑VAVE's <a href="https://open.m-vave.com/fm1-workbench">FM1 Workbench</a> puts the original firmware back. You can also choose its file here, if you have downloaded it (FM‑1.fwsc).</p>
+      <p><input type="file" id="stockfile" accept=".fwsc" aria-label="M-VAVE firmware file"> <button class="key small" id="stockgo" type="button" disabled>Install this file</button></p>
+      <p class="result" id="stockinfo" role="status"></p>
+    </details>
+    <details>
+      <summary>If something goes wrong</summary>
+      <p>If the cable comes out while the page is writing, connect it again and press Detect: the FM‑1 waits in update mode and the page finishes the job. If an FM‑1 no longer starts at all, <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools">fm1_rescue</a> can put the original firmware back from a Mac.</p>
+      <p>You can also <a href="{{PKG}}" download>download the package</a> ({{SIZE}} KB, version {{VERSION}}) and install it with any FM‑1 updater. SHA-256: <code>{{SHA}}</code></p>
+    </details>
+  </div>
+  <div class="closeup" aria-hidden="true"><canvas id="lcd2" width="480" height="480"></canvas></div>
+</section>
+</main>
+
+<footer>
+  <p>{{NAME}} is an independent, non-commercial project by {{AUTHOR}}. It is not made, endorsed or supported by M‑VAVE or Novation. The voice follows the architecture published in the Novation Peak user guide; the code, wavetables and patches are original. You install it at your own risk.</p>
+  <p>Open source under <a href="{{REPO}}/blob/main/LICENSE">{{LICENCE}}</a>, built on <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a> by Charles Vestal and <a href="https://github.com/hugelton/felucca-bsp">felucca-bsp</a> by Hügelton Instruments. The browser demo runs in <a href="https://github.com/joakimeriksson/fm1-emu">fm1-emu</a> by Joakim Eriksson.</p>
+</footer>
+
+<dialog id="demo" aria-label="{{NAME}} in the browser">
+  <p><span>Press Start, then play with the mouse or your computer keyboard.</span> <button type="button" class="key small" id="democlose">Close</button></p>
+  <div id="demobox"></div>
+</dialog>
+<audio id="audio" preload="none"></audio>
+<script type="module" src="main.js"></script>
+</body>
+</html>
