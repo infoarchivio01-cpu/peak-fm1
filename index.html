@@ -3,11 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PEAK for the M-VAVE FM-1</title>
-<meta name="description" content="Free firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer. Try it in the browser, or install it over USB.">
-<meta property="og:title" content="PEAK for the M-VAVE FM-1">
+<title>PEAK: free synth firmware for the M-VAVE FM-1</title>
+<meta name="description" content="Free custom firmware for the M-VAVE FM-1: an eight-voice synthesizer with 254 sounds for techno, dub, ambient and pads, a step sequencer and USB audio. Try it in the browser.">
+<meta name="author" content="ArchivOne">
+<link rel="canonical" href="https://infoarchivio01-cpu.github.io/peak-fm1/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://infoarchivio01-cpu.github.io/peak-fm1/">
+<meta property="og:site_name" content="PEAK">
+<meta property="og:title" content="PEAK: free synth firmware for the M-VAVE FM-1">
 <meta property="og:description" content="An eight-voice synth for ambient, pads, textures and techno. Free, open source, installed from the browser.">
 <meta property="og:image" content="https://infoarchivio01-cpu.github.io/peak-fm1/img/card.png">
+<meta property="og:image:alt" content="The PEAK home screen on an M-VAVE FM-1">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PEAK for the M-VAVE FM-1","alternateName":["PEAK FM-1 firmware","M-VAVE FM-1 custom firmware"],"applicationCategory":"MultimediaApplication","applicationSubCategory":"Synthesizer firmware","operatingSystem":"M-VAVE FM-1","softwareVersion":"0.17","url":"https://infoarchivio01-cpu.github.io/peak-fm1/","image":"https://infoarchivio01-cpu.github.io/peak-fm1/img/card.png","description":"Free, open source firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer with 254 sounds, a step sequencer and stereo USB audio.","downloadUrl":"https://infoarchivio01-cpu.github.io/peak-fm1/firmware/peak-0.17.fwsc","license":"https://www.mozilla.org/MPL/2.0/","author":{"@type":"Organization","name":"ArchivOne","url":"https://github.com/infoarchivio01-cpu/peak-fm1"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -17,18 +25,18 @@
 <header class="top">
   <a class="mark" href="#top">PEAK</a>
   <nav aria-label="Page">
-    <a href="#sound">Sound</a><a href="#first">First patch</a><a href="#sequencer">Sequencer</a><a href="#play">Playing it</a><a href="#install">Install</a><a href="https://github.com/infoarchivio01-cpu/peak-fm1">Source</a>
+    <a href="#sound">Sound</a><a href="#first">First patch</a><a href="#sequencer">Sequencer</a><a href="#play">Playing it</a><a href="guide/">Guide</a><a href="#install">Install</a><a href="https://github.com/infoarchivio01-cpu/peak-fm1">Source</a>
   </nav>
 </header>
 
 <main id="top">
 <section class="hero">
   <div class="hero-text">
-    <h1>An eight-voice polysynth inside your FM‑1</h1>
-    <p class="lead">PEAK is free firmware for the M‑VAVE FM‑1. It swaps the FM engine for three oscillators a voice, a filter that growls and long, glowing effects, and sends stereo audio to your computer over the USB cable.</p>
+    <h1>An <span class="nw">eight-voice</span> polysynth inside your <span class="nw">FM-1</span></h1>
+    <p class="lead">PEAK is free, open source firmware for the <span class="nw">M-VAVE FM-1</span>. It swaps the FM engine for three oscillators a voice, a filter that growls and long, glowing effects, and sends stereo audio to your computer over the USB cable.</p>
     <p class="keys">
       <button class="key" id="try" type="button">Try it in the browser</button>
-      <a class="key" href="#install">Install it on an FM‑1</a>
+      <a class="key" href="#install">Install it on an FM-1</a>
     </p>
     <div class="listen" role="group" aria-label="Demos">
       <button class="play" type="button" data-demo="ambient" aria-pressed="false"><i></i><span>Ambient demo</span><time>1:51</time></button>
@@ -42,7 +50,7 @@
   </div>
   <div class="unit" id="unit" role="img" aria-label="An FM-1 running PEAK. Its screen shows the patch playing and a ridge of sound waves."><canvas id="lcd" width="480" height="480"></canvas></div>
 </section>
-<p class="beta">Version 0.16 is a beta. It has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
+<p class="beta">Version 0.17 is a beta. It has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
 
 <section class="sound" id="sound">
   <h2>What is in it</h2>
@@ -53,8 +61,8 @@
     <div><h3>Effects</h3><p>Distortion, chorus, a delay of up to 1.4 seconds and a reverb with shimmer, side by side or in any order.</p></div>
   </div>
 
-  <h2 id="patches">214 sounds to start from, 32 places for yours</h2>
-  <p class="note">Pick a moment in a demo to hear that patch. These were rendered by the same code that runs on the FM‑1. The loop in layers is nine patches recorded one by one, as you would in a DAW.</p>
+  <h2 id="patches">254 sounds to start from, 32 places for yours</h2>
+  <p class="note">Pick a moment in a demo to hear that patch. These were rendered by the same code that runs on the <span class="nw">FM-1</span>. The loop in layers is nine patches recorded one by one, as you would in a DAW.</p>
   <div class="tracks">
     <div><h3>Ambient, pads and textures</h3><ol id="ch-ambient"></ol></div>
     <div><h3>Techno</h3><ol id="ch-techno"></ol></div>
@@ -62,7 +70,7 @@
     <div><h3>Detroit techno</h3><ol id="ch-detroit"></ol></div>
     <div><h3>Ambient techno</h3><ol id="ch-ambtech"></ol></div>
   </div>
-  <p class="cats">Pads 10, ambient 11, textures 11, drones 9, motion 8, strings 6, poly 10, classic synths 12, keys 8, bells 8, plucks 10, leads 11, basses 13, arpeggios 12, stabs 10, percussion 13, effects 12, Detroit 20, ambient techno 20.</p>
+  <p class="cats">Pads 10, ambient 11, textures 11, drones 9, motion 8, strings 6, poly 10, classic synths 12, keys 8, bells 8, plucks 10, leads 11, basses 13, arpeggios 12, stabs 10, percussion 13, effects 12, Detroit 20, ambient techno 20, chords 24, dark techno 16.</p>
 </section>
 
 <section class="sound" id="first">
@@ -109,12 +117,12 @@
       <dt>Arp</dt><dd>Arpeggiator on and off, with 33 rhythms</dd>
       <dt>Home</dt><dd>Four macros that suit any patch: timbre, motion, space, soft</dd>
     </dl>
-    <p><a href="https://github.com/infoarchivio01-cpu/peak-fm1/blob/main/docs/MANUAL.md">Read the manual</a></p>
+    <p><a href="guide/">Read the complete guide</a>: every button and page, all 254 sounds and the MIDI control numbers.</p>
   </div>
   <div>
     <h2>Recording it in Ableton Live</h2>
     <ol class="steps">
-      <li>Connect the FM‑1 with a USB data cable.</li>
+      <li>Connect the <span class="nw">FM-1</span> with a USB data cable.</li>
       <li>In Live's audio settings, choose PEAK FM-1 as the input device, at 44.1 kHz.</li>
       <li>Set an audio track to Ext. In 1/2 and record. The USB signal stays at full level wherever the Master knob is.</li>
     </ol>
@@ -130,19 +138,19 @@
     <p>Everything happens on this page, over USB. Use Chrome or Edge on a Mac, Windows or Linux computer.</p>
     <ol class="flow">
       <li id="s1">
-        <h3>Connect the FM‑1 and switch it on</h3>
+        <h3>Connect the <span class="nw">FM-1</span> and switch it on</h3>
         <p>Use a cable that carries data, not one that only charges. Close Ableton Live and other music apps, which can hold the MIDI port.</p>
       </li>
       <li id="s2">
         <h3>Find it</h3>
-        <p>The browser asks for permission to use MIDI. The page reads which firmware is on the FM‑1 and writes nothing.</p>
-        <button class="key" id="detect" type="button">Detect my FM‑1</button>
+        <p>The browser asks for permission to use MIDI. The page reads which firmware is on the <span class="nw">FM-1</span> and writes nothing.</p>
+        <button class="key" id="detect" type="button">Detect my FM-1</button>
         <p class="result" id="found" role="status"></p>
         <div id="ports" hidden><p>Is it listed under another name?</p><ul></ul></div>
       </li>
       <li id="s3" class="off">
         <h3>Install the firmware</h3>
-        <p id="replaces">This replaces the firmware on the FM‑1. Sounds and songs saved by the other firmware may be lost, so back them up with its own tools first.</p>
+        <p id="replaces">This replaces the firmware on the <span class="nw">FM-1</span>. Sounds and songs saved by the other firmware may be lost, so back them up with its own tools first.</p>
         <label><input type="checkbox" id="agree" disabled> <span>I have a copy of anything I want to keep</span></label>
         <button class="key" id="go" type="button" disabled>Install firmware</button>
         <div class="bar" id="bar" role="progressbar" aria-label="Installing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
@@ -156,14 +164,14 @@
     </details>
     <details>
       <summary>Go back to M‑VAVE's own firmware</summary>
-      <p>M‑VAVE's <a href="https://open.m-vave.com/fm1-workbench">FM1 Workbench</a> puts the original firmware back. You can also choose its file here, if you have downloaded it (FM‑1.fwsc).</p>
+      <p>M‑VAVE's <a href="https://open.m-vave.com/fm1-workbench">FM1 Workbench</a> puts the original firmware back. You can also choose its file here, if you have downloaded it (<span class="nw">FM-1</span>.fwsc).</p>
       <p><input type="file" id="stockfile" accept=".fwsc" aria-label="M-VAVE firmware file"> <button class="key small" id="stockgo" type="button" disabled>Install this file</button></p>
       <p class="result" id="stockinfo" role="status"></p>
     </details>
     <details>
       <summary>If something goes wrong</summary>
-      <p>If the cable comes out while the page is writing, connect it again and press Detect: the FM‑1 waits in update mode and the page finishes the job. If an FM‑1 no longer starts at all, <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools">fm1_rescue</a> can put the original firmware back from a Mac.</p>
-      <p>You can also <a href="firmware/peak-0.16.fwsc" download>download the package</a> (617 KB, version 0.16) and install it with any FM‑1 updater. SHA-256: <code>356e54564244c2c0fbc46e9df3aaf011311e0f6b75a76e9e44bd2883afb8a147</code></p>
+      <p>If the cable comes out while the page is writing, connect it again and press Detect: the <span class="nw">FM-1</span> waits in update mode and the page finishes the job. If an <span class="nw">FM-1</span> no longer starts at all, <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools">fm1_rescue</a> can put the original firmware back from a Mac.</p>
+      <p>You can also <a href="firmware/peak-0.17.fwsc" download>download the package</a> (617 KB, version 0.17) and install it with any <span class="nw">FM-1</span> updater. SHA-256: <code>24aa04f074830a13e4ba9b63fd597fbea617db11003f5c6473cd4e115ea4889e</code></p>
     </details>
   </div>
   <div class="closeup" aria-hidden="true"><canvas id="lcd2" width="480" height="480"></canvas></div>
