@@ -38,6 +38,15 @@ F["LD"] = json.dumps({"@context": "https://schema.org", "@type": "SoftwareApplic
     "applicationCategory": "MultimediaApplication", "applicationSubCategory": "Synthesizer firmware", "operatingSystem": "M-VAVE FM-1", "softwareVersion": version, "url": CONF["site"], "image": CONF["site"] + "img/card.png",
     "description": f"Free, open source firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer with {F['COUNT']} sounds, a step sequencer and stereo USB audio.",
     "downloadUrl": CONF["site"] + F["PKG"], "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": CONF["author"], "url": CONF["repo"], "sameAs": ["https://www.instagram.com/archivone/"]}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, separators=(",", ":"))
+VIDEO, CHAPTERS = "tzzkeiO5TiM", ((0, "PEAK in five minutes"), (20, "What it is"), (40, "Install the firmware on the FM-1"), (77, "Find your way around"), (133, "Make a synth sound from nothing"),
+    (193, "Write a pattern with the sequencer"), (248, "Record it in Ableton Live"), (271, "Test the beta"))      # the tutorial on YouTube, as its description has them
+WATCH, ends = f"https://www.youtube.com/watch?v={VIDEO}", [t for t, _ in CHAPTERS[1:]] + [295]
+F["VIDEO"] = VIDEO
+F["CHAPTERS"] = "\n".join(f'    <li><a href="{WATCH}&amp;t={t}" rel="noopener" data-at="{t}"><time datetime="PT{t}S">{t // 60}:{t % 60:02d}</time><span>{n}</span></a></li>' for t, n in CHAPTERS)
+F["LD"] = json.dumps([json.loads(F["LD"]), {"@context": "https://schema.org", "@type": "VideoObject", "name": "M-VAVE FM-1 Firmware Tutorial: PEAK, a Free 8-Voice Synth for Techno & Ambient",
+    "description": "Install PEAK on the M-VAVE FM-1, find your way around, make a synth sound from nothing, write a pattern with the sequencer and record it in Ableton Live.",
+    "thumbnailUrl": CONF["site"] + "img/tutorial.jpg", "uploadDate": "2026-12-26", "duration": "PT4M55S", "embedUrl": f"https://www.youtube.com/embed/{VIDEO}", "url": WATCH, "inLanguage": "en",
+    "hasPart": [{"@type": "Clip", "name": n, "startOffset": t, "endOffset": e, "url": f"{WATCH}&t={t}"} for (t, n), e in zip(CHAPTERS, ends)]}])
 for k, v in F.items(): h = h.replace("{{" + k + "}}", v)
 assert "{{" not in h, re.findall(r"{{\w+}}", h)
 (out / "index.html").write_text(h)

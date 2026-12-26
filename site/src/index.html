@@ -27,7 +27,7 @@
 <a class="skip" href="#install">Skip to install</a>
 <header class="top">
   <a class="mark" href="#top">{{NAME}}</a>
-  <nav aria-label="Page"><a href="#sounds">Sounds</a><a href="#sequencer">Sequencer</a><a href="guide/">Guide</a><a href="{{REPO}}">Source</a><a class="go" href="#install">Install</a></nav>
+  <nav aria-label="Page"><a href="#sounds">Sounds</a><a href="#sequencer">Sequencer</a><a href="#watch">Tutorial</a><a href="guide/">Guide</a><a href="{{REPO}}">Source</a><a class="go" href="#install">Install</a></nav>
 </header>
 
 <main id="top">
@@ -40,7 +40,7 @@
       <h1>An <span class="nw">eight-voice</span> synth for the <span class="nw">FM-1</span> you already have</h1>
       <p class="lead">{{NAME}} is free, open source firmware for the <span class="nw">M-VAVE FM-1</span>. Three oscillators a voice, a filter with drive, long dark echoes, a sequencer with a sound of its own, and stereo audio over the USB cable.</p>
       <p class="keys"><button class="key" type="button" data-demo="techno" aria-pressed="false"><span>Hear it</span></button><a class="key" href="#install">Install it</a></p>
-      <p class="also"><button class="plain" id="try" type="button">Play it in the browser first</button></p>
+      <p class="also"><button class="plain" id="try" type="button">Play it in the browser</button><a class="plain" href="#watch">Watch the tutorial</a></p>
     </div>
   </section>
 
@@ -147,6 +147,17 @@
   </section>
   </div>
 </div>
+
+<section class="watch" id="watch">
+  <div class="say">
+    <h2>See it done in five minutes</h2>
+    <p>Install it, find your way around, make a sound from nothing, write a pattern and record it. English subtitles.</p>
+  </div>
+  <div class="film" id="film"><a href="https://www.youtube.com/watch?v={{VIDEO}}" rel="noopener" data-at="0"><img src="img/tutorial.webp" width="1280" height="720" loading="lazy" alt="Play the tutorial: PEAK on the M-VAVE FM-1"><span class="play" aria-hidden="true"></span></a></div>
+  <ol class="chapters" aria-label="Chapters of the tutorial">
+{{CHAPTERS}}
+  </ol>
+</section>
 
 <section class="after" aria-label="Playing it">
   <div>
