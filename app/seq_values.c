@@ -1,8 +1,8 @@
 /* PEAK: the sequencer's controls, as the four knobs see them (part of app.c) */
 enum { QS_STEP = 300, QS_NOTE, QS_GATE, QS_VEL, QS_PROB, QS_RAT, QS_SLIDE, QP_PAT, QP_LEN, QP_RATE, QP_DIR, QP_SWING, QP_TRANS, QP_ROOT,
-       QP_SCALE, QP_MUT, QP_KEYS, QP_NEXT, QP_REPS, QL_LANE, QL_VAL, QT_TOOL, QT_CLICK, QL_SMOOTH, QC_CHORD, QC_INV, QC_OPEN, QO_TUNE1, QO_TUNE2, QO_TUNE3, QO_ALL, Q_END };
+       QP_SCALE, QP_MUT, QP_KEYS, QP_NEXT, QP_REPS, QL_LANE, QL_VAL, QT_TOOL, QT_CLICK, QL_SMOOTH, QC_CHORD, QC_INV, QC_OPEN, QW_ON, QW_CAT, QW_NUM, QW_BAL, QO_TUNE1, QO_TUNE2, QO_TUNE3, QO_ALL, Q_END };
 static const char *const Q_LABEL[] = {"STEP", "NOTE", "LENGTH", "VELOCITY", "CHANCE", "STRIKES", "SLIDE", "PATTERN", "STEPS", "RATE", "ORDER", "SWING",
-                                      "TRANSP", "ROOT", "SCALE", "VARIATE", "KEYS", "THEN", "TIMES", "LANE", "VALUE", "TOOL", "CLICK", "SMOOTH", "CHORD", "INVERT", "OPEN", "TUNE 1", "TUNE 2", "TUNE 3", "ALL"};
+                                      "TRANSP", "ROOT", "SCALE", "VARIATE", "KEYS", "THEN", "TIMES", "LANE", "VALUE", "TOOL", "CLICK", "SMOOTH", "CHORD", "INVERT", "OPEN", "SOUND 2", "TYPE", "SOUND", "BALANCE", "TUNE 1", "TUNE 2", "TUNE 3", "ALL"};
 static const char *const N_DIR[] = {"FORWARD", "REVERSE", "PING", "RANDOM", "DRUNK"};
 static const char *const N_SCALE[] = {"OFF", "MAJOR", "MINOR", "DORIAN", "PHRYG", "MIXOLYD", "HARM MIN", "PENTA", "MAJ PEN", "BLUES", "WHOLE"};
 static const char *const N_SKEYS[] = {"PLAY", "TRANSP"};
@@ -32,7 +32,7 @@ static void hear_off(void)
     int i;
     for (i = 0; i < 4; i++)
         if (sq.hear[i])
-            eng_note(sq.hear[i], 0);
+            eng_note_seq(sq.hear[i], 0);
     sq.hear[0] = sq.hear[1] = sq.hear[2] = sq.hear[3] = 0;
     sq.hear_t = 0;
 }
@@ -42,12 +42,12 @@ static void hear_step(void)
     int i;
     hear_off();
     sq.hint_t = plat_ms();
-    if (seq_playing() || seq_recording() || eng_latched() || eng_get(P_ARO) || eng_global()->chord || !(s->flags & ST_ON))
+    if (seq_playing() || seq_recording() || (!two.on && (eng_latched() || eng_get(P_ARO) || eng_global()->chord)) || !(s->flags & ST_ON))
         return;
     for (i = 0; i < 4; i++)
         if (s->note[i]) {
             sq.hear[i] = (uint8_t)clamp(s->note[i] + sp()->trans - 64, 1, 127);
-            eng_note(sq.hear[i], s->vel);
+            eng_note_seq(sq.hear[i], s->vel);
         }
     sq.hear_t = plat_ms() | 1u;
 }
@@ -187,6 +187,10 @@ static int q_range(int id, int *lo, int *hi, int *v)
     case QC_CHORD: *hi = NCHORD - 1; *v = eng_global()->chord; return 1;
     case QC_INV: *hi = 3; *v = eng_global()->inv; return 1;
     case QC_OPEN: *hi = 1; *v = eng_global()->open; return 1;
+    case QW_ON: *hi = 1; *v = two.on; return 1;
+    case QW_CAT: *hi = NCAT - 1; *v = cat_of(two.at < 0 ? cur : two.at); return 1;
+    case QW_NUM: *hi = npatch() - 1; *v = two.at < 0 ? cur : two.at; return 0;
+    case QW_BAL: *lo = -15; *hi = 15; *v = two.bal; return 0;
     case QO_TUNE1:
     case QO_TUNE2:
     case QO_TUNE3: *lo = -TUNE_MAX; *hi = TUNE_MAX; *v = tune_get(id - QO_TUNE1); return 0;
@@ -227,6 +231,10 @@ static void q_text(int id, char *b)
     case QP_MUT: itoa10(v, b); scat(b, "%"); break;
     case QT_CLICK: scat(b, N_CLICK[v]); break;
     case QC_CHORD: scat(b, N_CHORD[v]); break;
+    case QW_CAT: scat(b, CAT_NAME[v]); break;
+    case QW_NUM: itoa10(is_user(v) ? v - preset_count() + 1 : v + 1, b); break;
+    case QW_BAL: scat(b, v < 0 ? "KEYS " : v ? "SEQ " : "EVEN"); if (v) itoa10(v < 0 ? -v : v, b + strlen_(b)); break;
+    case QW_ON:
     case QL_SMOOTH:
     case QC_OPEN:
     case QS_SLIDE: scat(b, v ? "ON" : "OFF"); break;
@@ -250,6 +258,7 @@ static void q_text(int id, char *b)
     }
 }
 
+static void two_turn(int id, int d, int fast);
 static void q_turn(int id, int d, int fast)
 {
     int lo, hi, v, i;
@@ -257,6 +266,10 @@ static void q_turn(int id, int d, int fast)
     step_t *s = ss();
     if (id >= QO_TUNE1) {
         tune_turn(id, d, fast);
+        return;
+    }
+    if (id >= QW_ON) {
+        two_turn(id, d, fast);
         return;
     }
     q_range(id, &lo, &hi, &v);

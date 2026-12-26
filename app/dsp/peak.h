@@ -135,6 +135,7 @@ typedef struct {
     int8_t tune;                         /* cents */
     uint8_t chord, inv, open;            /* one key, a chord: CH_*; how many of its notes go up an octave; its second one too */
     uint8_t mine[4], nmine;              /* CH_MINE: the notes held when it was chosen */
+    int8_t bal;                          /* two sounds: -15 only the first is heard, 0 both, 15 only the second */
 } eng_global_t;
 
 enum { CH_OFF, CH_OCT, CH_FIFTH, CH_POWER, CH_MIN, CH_MAJ, CH_SUS2, CH_SUS4, CH_MIN7, CH_MAJ7, CH_DOM7, CH_MIN9, CH_MAJ9, CH_MIN11, CH_DIM, CH_MINE, NCHORD };
@@ -142,11 +143,17 @@ int eng_chord(int root, int *n);         /* the notes a key plays, 1 to 4 */
 int eng_following(void);                 /* a MIDI clock is coming, and is followed */
 int eng_took_tempo(void);                /* main: the tempo a clock left behind as it stopped, now the synth's own; once, else 0 */
 int eng_on_bar(void);                    /* audio: the sequencer may start now: no clock, or a bar of it begins */
-void eng_hold(int on);                   /* any context: quiet, the notes that come wait for the patch on its way */
+void eng_hold(int part, int on);         /* any context: sound 0 or 1 quiet, the notes that come wait for the patch on its way */
 void eng_chord_learn(void);              /* main: the keys held now become CH_MINE */
 /* ---- the engine (dsp/engine.c). "main": the main loop, "audio": the audio interrupt --- */
 void eng_init(void);
 void eng_defaults(uint8_t *p);                             /* the INIT patch's values */
+void eng_load2(const uint8_t *p);                          /* main: the second sound, the sequencer's: the keys keep the first. 0: one sound */
+int eng_split(void);                     /* two sounds now */
+const uint8_t *eng_patch2(void);
+uint8_t eng_lane_get(int id);            /* the sound the sequencer moves */
+void eng_lane_set(int id, int v);
+void eng_note_seq(int note, int vel);    /* main: a note with the sequencer's sound */
 void eng_load(const uint8_t *p);                           /* main: a new patch (fades, makes its wavetables, starts) */
 void eng_poll(void);                                       /* main, every frame: wavetables a knob asked for */
 uint8_t eng_get(int id);

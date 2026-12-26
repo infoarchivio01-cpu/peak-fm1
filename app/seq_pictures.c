@@ -134,7 +134,7 @@ static void pic_scale(void)              /* an octave, the scale's notes lit */
         cv_rect(61 + BX[i] * 20, 6, 16, 36, K_BG);
         cv_rect(63 + BX[i] * 20, 8, 12, 32, BL[i] == p->root ? K_LAMP : on ? K_STEEL : K_LINE);
     }
-    ctext(120, 77, &FONT_XS, p->keys == SK_TRANS ? "WHILE IT PLAYS THE KEYS TRANSPOSE IT" : "WHILE IT PLAYS THE KEYS PLAY OVER IT", K_LABEL);
+    ctext(120, 77, &FONT_XS, two.on ? "THE KEYS PLAY THEIR OWN SOUND" : p->keys == SK_TRANS ? "WHILE IT PLAYS THE KEYS TRANSPOSE IT" : "WHILE IT PLAYS THE KEYS PLAY OVER IT", K_LABEL);
 }
 
 static void pic_lane(void)
@@ -206,18 +206,36 @@ static void pic_metro(void)              /* HOME + OCT+: the metronome's three s
 
 static void pic_shift(void)              /* HOME held: what it does with the others */
 {
-    static const char *const R[9][2] = {{"PLAY", "OPEN FILTER"}, {"REC", "ECHO + HALL"}, {"SEQ", "LATCH"}, {"ARP", "TAP TEMPO"}, {"SAVE", "NEW PATCH"},
+    static const char *const R[10][2] = {{"SEL", "SOUND 2"}, {"PLAY", "OPEN FILTER"}, {"REC", "ECHO + HALL"}, {"SEQ", "LATCH"}, {"ARP", "TAP TEMPO"}, {"SAVE", "NEW PATCH"},
                                         {"EDIT", "EDIT / ORIG."}, {"GLO", "RANDOM"}, {"OCT+", "METRONOME"}, {"OCT-", "EMPTY SEQ"}};
     int i;
     cv_begin(240, BAND_H, K_BG);
-    cv_text(8, 2, &FONT_XS, "HOME AND:", K_LABEL);
-    for (i = 1; i < 10; i++) {
+    for (i = 0; i < 10; i++) {
         int x = 8 + i / 5 * 116, y = i % 5 * 18;
         cv_rect(x, y, 34, 16, K_DEEP);
-        ctext(x + 17, y + 1, &FONT_XS, R[i - 1][0], K_LAMP);
-        cv_text(x + 40, y + 1, &FONT_XS, R[i - 1][1], K_TEXT);
+        ctext(x + 17, y + 1, &FONT_XS, R[i][0], K_LAMP);
+        cv_text(x + 40, y + 1, &FONT_XS, R[i][1], K_TEXT);
     }
     cv_blit(0, BAND_Y);
+}
+
+static void pic_two(void)                /* who plays what, and how loud */
+{
+    float q = (float)two.bal * (1.0f / 16.0f), g[2] = {q > 0.0f ? 1.0f - q : 1.0f, q < 0.0f ? 1.0f + q : 1.0f};
+    int i;
+    for (i = 0; i < 2; i++) {
+        int y = 4 + 46 * i;
+        cv_text(8, y, &FONT_XS, i ? "THE SEQUENCER" : "THE KEYS", K_LABEL);
+        if (i && two.on && two.loose)
+            rtext(232, y, &FONT_XS, "NOT SAVED YET", K_LAMP);
+        cv_text(8, y + 13, &FONT_M, !i ? edit.name : two.on || two.at >= 0 ? two.name : edit.name, i && !two.on ? K_STEEL : K_TEXT);
+        if (two.on) {
+            cv_rect(176, y + 24, 56, 4, K_LINE);
+            cv_rect(176, y + 24, (int)(56.0f * g[i]), 4, i ? K_LAMP : K_STEEL);
+        }
+    }
+    if (!two.on)
+        rtext(232, 50, &FONT_XS, "OFF: IT PLAYS THE KEYS' SOUND", K_LABEL);
 }
 
 static void pic_tune(void)               /* the three oscillators on a ruler of ten octaves; white: the keys do not move it */

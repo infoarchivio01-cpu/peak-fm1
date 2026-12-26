@@ -34,6 +34,7 @@ static const char *const H_Q[] = {"THE STEP YOU ARE CHANGING", "ITS NOTE. ON AN 
                                   "EVERY SECOND STEP LATE: GROOVE", "HIGHER OR LOWER, IN SEMITONES", "THE FIRST NOTE OF THE SCALE", "ALL NOTES MOVE INTO IT", "HOW OFTEN IT SURPRISES YOU",
                                   "KEYS PLAY OVER IT, OR MOVE IT", "THE PATTERN THAT COMES NEXT", "HOW OFTEN IT PLAYS BEFORE THAT", "WHICH RECORDED KNOB", "WHERE THAT KNOB IS HERE",
                                   "CHOOSE ONE, THEN PRESS SAVE", "THE METRONOME", "GLIDES FROM STEP TO STEP", "WHAT ONE KEY PLAYS", "THE LOWEST NOTES GO UP", "SPREADS IT OUT",
+                                  "A SOUND OF ITS OWN FOR THE SEQUENCER", "THE KIND OF SOUND", "WHICH ONE THE SEQUENCER PLAYS", "LEFT: THE KEYS. RIGHT: THE SEQUENCER",
                                   "PITCH WITHOUT STEPS. TURN SLOWLY: FINE", "PITCH WITHOUT STEPS. TURN SLOWLY: FINE", "PITCH WITHOUT STEPS. TURN SLOWLY: FINE", "MOVES ALL THREE TOGETHER"};
 static const char *help_of(int id)
 {
@@ -64,6 +65,8 @@ static const char *idle_of(int id)       /* why a control changes nothing now, 0
     return (id == P_UDT && !eng_get(P_UNI)) ? "NOTHING YET: UNISON IS 1" :
            (id == P_GLT || id == P_PRE) && !eng_get(P_GLO) ? "NOTHING YET: TURN GLIDE ON" :
            (id == QC_INV || id == QC_OPEN) && !eng_global()->chord ? "NOTHING YET: CHOOSE A CHORD" :
+           id == QP_KEYS && two.on ? "THE KEYS HAVE THEIR OWN SOUND NOW" :
+           id == QW_BAL && !two.on ? "NOTHING YET: TURN SOUND 2 ON" :
            id == G_BPM && eng_following() ? "THE TEMPO COMES IN BY MIDI CLOCK" : 0;
 }
 
@@ -118,6 +121,7 @@ static const char *hint(const page_t *p, const char **right)
         }
         break;
     case GX_TOOL: return sq.dirty ? "TO KEEP IT: SAVE ON ANOTHER PAGE" : "HERE, SAVE RUNS THE TOOL";
+    case GX_TWO: *right = ""; return two.on ? "HOME + SEL: ONE SOUND AGAIN" : "HOME + SEL: GIVE IT THE SOUND YOU HEAR";
     case GX_ARP: return eng_get(P_ARO) ? "PRESS ARP: OFF" : "PRESS ARP: ON";
     default:;
     }

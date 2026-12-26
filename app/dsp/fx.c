@@ -95,6 +95,9 @@ const uint8_t FX_TICKS[19] = {192, 144, 128, 96, 72, 64, 48, 36, 32, 24, 18, 16,
 
 static float unit(const uint8_t *p, int id, float m) { return fm_clampf((float)p[id] * (1.0f / 127.0f) + m, 0.0f, 1.0f); }
 
+/* SPACE scales what the patch has below its middle, and adds to it above, so it works on a dry patch too */
+static float dl_amount(float u, float sp) { return u * u * (sp < 0.0f ? 1.0f + sp : 1.0f) + (sp > 0.0f ? sp * (1.0f - u) * 0.30f : 0.0f); }
+static float rv_amount(float u, float sp) { return u * u * (sp < 0.0f ? 1.0f + sp : 1.0f) + (sp > 0.0f ? sp * (1.0f - u) * 0.55f : 0.0f); }
 void fx_cook(const uint8_t *p, const float *xm, float bpm)
 {
     static const uint8_t RA[11] = {1, 4, 3, 3, 2, 2, 1, 3, 1, 4, 1}, RB[11] = {1, 3, 4, 2, 3, 1, 2, 1, 3, 1, 4};
@@ -112,9 +115,8 @@ void fx_cook(const uint8_t *p, const float *xm, float bpm)
     u = unit(p, P_CHR, xm[X_CHRATE]);
     f.ch_inc = (uint32_t)(int32_t)(0.04f * fm_exp2f(u * 7.5f) * (4294967296.0f / SR));
 
-    /* SPACE scales what the patch has below its middle, and adds to it above, so it works on a dry patch too */
     u = unit(p, P_DLL, xm[X_DLLEV]);
-    f.dl_lev = u * u * (sp < 0.0f ? 1.0f + sp : 1.0f) + (sp > 0.0f ? sp * (1.0f - u) * 0.30f : 0.0f);
+    f.dl_lev = dl_amount(u, sp);
     u = unit(p, P_DLF, xm[X_DLFB]);
     f.dl_fb = fm_minf(u * 1.0f, 0.985f);
     f.dl_lp = 0.02f + 0.98f * fm_powf((float)p[P_DLP] * (1.0f / 127.0f), 2.2f);
@@ -133,7 +135,7 @@ void fx_cook(const uint8_t *p, const float *xm, float bpm)
     f.dl_tr = RB[p[P_DLQ]] >= RA[p[P_DLQ]] ? t : t * (float)RB[p[P_DLQ]] / (float)RA[p[P_DLQ]];
 
     u = unit(p, P_RVL, xm[X_RVLEV]);
-    f.rv_lev = u * u * (sp < 0.0f ? 1.0f + sp : 1.0f) + (sp > 0.0f ? sp * (1.0f - u) * 0.55f : 0.0f);
+    f.rv_lev = rv_amount(u, sp);
     f.rv_size = 0.28f + 0.72f * unit(p, P_RVS, xm[X_RVSIZE]);
     u = unit(p, P_RVT, xm[X_RVTIME] + (sp > 0.0f ? sp * 0.12f : 0.0f));
     t = 0.15f * fm_exp2f(u * 8.6f);      /* 0.15 .. 58 s to -60 dB; at the end it hardly dies */
@@ -377,9 +379,91 @@ PLAT_RAM_CODE static int awake(int k, float lev)
     return 1;
 }
 
+/* two sounds: one chorus, one delay and one reverb for both, as the first has them set (its routing too); each sound sends by its own
+ * amounts. An effect runs at the larger of the two, and hears each sound turned down from there: with the first alone in it, it is what
+ * that sound has by itself */
+float fx_wl[ENG_MAXN], fx_wr[ENG_MAXN];
+static struct { float dist, dist_c, lev[3], run[3], in[3][2]; } f2;
+void fx_split(void)                      /* they begin, or end, being two */
+{
+    f2.run[0] = f.ch_lev;
+    f2.run[1] = f.dl_lev;
+    f2.run[2] = f.rv_lev;
+    f2.in[0][0] = f2.in[1][0] = f2.in[2][0] = 1.0f;
+    f2.in[0][1] = f2.in[1][1] = f2.in[2][1] = 0.0f;
+}
+void fx_cook2(const uint8_t *p, const float *xm)           /* the second sound's amounts */
+{
+    float sp = ((float)p[P_MSP] - 64.0f) * (1.0f / 64.0f), u = unit(p, P_DIS, xm[X_DIST]);
+    f2.dist = u > 0.004f ? 1.0f + u * u * 22.0f : 0.0f;
+    f2.dist_c = f2.dist > 0.0f ? 1.0f / fm_powf(f2.dist, 0.42f) : 1.0f;
+    f2.lev[0] = unit(p, P_CHL, xm[X_CHLEV]);
+    f2.lev[1] = dl_amount(unit(p, P_DLL, xm[X_DLLEV]), sp);
+    f2.lev[2] = rv_amount(unit(p, P_RVL, xm[X_RVLEV]), sp);
+}
+PLAT_RAM_CODE static void send(int k, const float *l, const float *r, const float *lb, const float *rb, float *il, float *ir, int n)
+{
+    float m = f2.run[k] > 1e-5f ? 1.0f / f2.run[k] : 0.0f, own = k == 0 ? f.ch_lev : k == 1 ? f.dl_lev : f.rv_lev;
+    float a = f2.in[k][0], b = f2.in[k][1], da = (fm_minf(own * m, 1.0f) - a) / (float)n, db = (fm_minf(f2.lev[k] * m, 1.0f) - b) / (float)n;
+    int i;
+    for (i = 0; i < n; i++) {
+        a += da;
+        b += db;
+        il[i] = l[i] * a + lb[i] * b;
+        ir[i] = r[i] * a + rb[i] * b;
+    }
+    f2.in[k][0] = a;
+    f2.in[k][1] = b;
+}
+PLAT_RAM_CODE void fx_run2(float *l, float *r, float *lb, float *rb, float *il, float *ir, int n)
+{
+    static const uint8_t ORDER[7][3] = {{0, 1, 2}, {1, 2, 0}, {1, 0, 2}, {2, 1, 0}, {2, 0, 1}, {0, 1, 2}, {0, 2, 1}};       /* 0 chorus, 1 delay, 2 reverb: as fx_run's */
+    float own[3] = {f.ch_lev, f.dl_lev, f.rv_lev}, d = f.dist, e = f.dist_c;
+    int i, j;
+    distort(l, r, n);
+    f.dist = f2.dist;
+    f.dist_c = f2.dist_c;
+    distort(lb, rb, n);
+    f.dist = d;
+    f.dist_c = e;
+    for (i = 0; i < n; i++)
+        fx_wl[i] = fx_wr[i] = 0.0f;
+    for (j = 0; j < 3; j++) {
+        int k = ORDER[f.route][j];
+        float to = fm_maxf(own[k], f2.lev[k]);
+        f2.run[k] = to < 1e-5f && f2.run[k] < 1e-3f ? 0.0f : f2.run[k] + (to - f2.run[k]) * 0.2f;
+        if (!awake(k, f2.run[k]))
+            continue;
+        send(k, l, r, lb, rb, il, ir, n);
+        if (k == 0) {
+            f.ch_lev = f2.run[0];
+            chorus(il, ir, fx_wl, fx_wr, n);
+            f.ch_lev = own[0];
+        } else if (k == 1) {
+            f.dl_lev = f2.run[1];
+            delay(il, ir, fx_wl, fx_wr, n);
+            f.dl_lev = own[1];
+        } else {
+            f.rv_lev = f2.run[2];
+            reverb(il, ir, fx_wl, fx_wr, n);
+            f.rv_lev = own[2];
+        }
+        if (f.route)                     /* in a row: the next one hears this one too */
+            for (i = 0; i < n; i++) {
+                l[i] += fx_wl[i];
+                r[i] += fx_wr[i];
+                fx_wl[i] = fx_wr[i] = 0.0f;
+            }
+    }
+    for (i = 0; i < n; i++) {
+        l[i] += lb[i] + fx_wl[i];
+        r[i] += rb[i] + fx_wr[i];
+    }
+}
+
 PLAT_RAM_CODE void fx_run(float *l, float *r, int n)
 {
-    static float wl[ENG_MAXN], wr[ENG_MAXN];
+    float *const wl = fx_wl, *const wr = fx_wr;
     static const char ORDER[7][4] = {"", "DRC", "DCR", "RDC", "RCD", "CDR", "CRD"};
     int i, k;
     distort(l, r, n);

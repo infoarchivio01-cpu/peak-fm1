@@ -1,6 +1,6 @@
 """A groovebox on the MIDI jack, no computer: Start, clock at 125 and a note every eighth, the real firmware in the emulator. How late, how even?"""
 import os, subprocess, sys, numpy as np; sys.path.insert(0, "app/tests"); import load
-load.PKG = "app/build/peak-0.17.fwsc"; N = [n for n, _ in load.names()]; i = N.index("CLOSED HAT"); T = 60000 / 125 / 24
+load.PKG = "app/build/peak-0.18.fwsc"; N = [n for n, _ in load.names()]; i = N.index("CLOSED HAT"); T = 60000 / 125 / 24
 ev = [(880, f"mB020{i >> 7:02X}"), (890, f"mC0{i & 127:02X}"), (1495, "mFA")] + [(1500 + k * T, "mF8") for k in range(24 * 8)]; sent = []
 for k in range(16): t = 1501 + k * T * 12; ev += [(t, "m903C64"), (t + 60, "m803C00")]; sent.append(round(t))
 ev.sort(key=lambda e: e[0]); env = dict(os.environ, FM1_STRICT="1", FM1_ADC_QUIET="1", FM1_BENCH_WAV="build/jack.raw", FM1_DUMPRAM="build/jack.ram", FM1_BENCH_KEYS="@build/jack.txt"); open("build/jack.txt", "w").write(",".join(f"{round(t)}:{m}" for t, m in ev))

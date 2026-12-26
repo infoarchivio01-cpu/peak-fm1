@@ -172,10 +172,10 @@ static void lanes(const pat_t *p)
     if (Q.quiet)
         return;
     if (Q.rec && Q.tlane >= 0 && Q.tleft > 0.0f && p->lane_id[Q.tlane] < NP)                 /* the hand on the knob wins over what is there */
-        seq_pats[Q.cur].lane[Q.tlane][Q.step] = (uint8_t)clamp(eng_get(p->lane_id[Q.tlane]), 0, 254);
+        seq_pats[Q.cur].lane[Q.tlane][Q.step] = (uint8_t)clamp(eng_lane_get(p->lane_id[Q.tlane]), 0, 254);
     for (i = 0; i < NLANE; i++)
         if (p->lane_id[i] < NP && p->lane[i][Q.step] != LN_NONE && !(Q.mute >> i & 1u)) {
-            eng_set(p->lane_id[i], p->lane[i][Q.step]);
+            eng_lane_set(p->lane_id[i], p->lane[i][Q.step]);
             Q.moves++;
         }
 }
@@ -193,7 +193,7 @@ static void glide(const pat_t *p)
         b = p->lane[i][to];
         if (a == LN_NONE || b == LN_NONE || a == b)
             continue;
-        eng_set(id, a + (int)((float)(b - a) * Q.pos / Q.len + (b > a ? 0.5f : -0.5f)));
+        eng_lane_set(id, a + (int)((float)(b - a) * Q.pos / Q.len + (b > a ? 0.5f : -0.5f)));
         Q.moves++;
     }
 }
@@ -202,7 +202,7 @@ static void base_take(void)
     const pat_t *p = &seq_pats[Q.cur];
     int i;
     for (i = 0; i < NLANE; i++)
-        Q.base[i] = p->lane_id[i] < NP ? eng_get(p->lane_id[i]) : 0;
+        Q.base[i] = p->lane_id[i] < NP ? eng_lane_get(p->lane_id[i]) : 0;
     Q.based = 1;
     Q.mute = 0;
 }
@@ -212,9 +212,22 @@ static void base_back(void)
     int i;
     for (i = 0; i < NLANE && Q.based; i++)
         if (p->lane_id[i] < NP)
-            eng_set(p->lane_id[i], Q.base[i]);
+            eng_lane_set(p->lane_id[i], Q.base[i]);
     Q.based = 0;
     Q.moves++;
+}
+/* the sound it moves becomes another one (a second sound comes or goes): what it moved goes back, and the new one's values are where its lanes
+ * return to. The audio locked out */
+int seq_leave(void)
+{
+    int was = Q.based;
+    base_back();
+    return was;
+}
+void seq_join(int was)
+{
+    if (was)
+        base_take();
 }
 void seq_loaded(const uint8_t *v)
 {
@@ -228,6 +241,8 @@ void seq_base(uint8_t *out)
 {
     const pat_t *p = &seq_pats[Q.cur];
     int i;
+    if (eng_split())                     /* its lanes move the other sound */
+        return;
     for (i = 0; i < NLANE && Q.based; i++)
         if (p->lane_id[i] < NP)
             out[p->lane_id[i]] = Q.base[i];
@@ -354,7 +369,7 @@ static void start(void)
     beat(0.0f);
     Q.play = 1;
     if (!eng_following())
-        eng_lfo_sync();
+        eng_seq_sync();
     enter();
 }
 void seq_run(float adv)
@@ -629,7 +644,7 @@ int seq_motion(int id, int was, int v)
     pat_t *p = &seq_pats[Q.cur];
     int i, k, at = Q.step;               /* read once: the audio may stop it meanwhile */
     Q.before = (uint8_t)was;
-    if (!Q.play || id >= NP || at < 0)
+    if (!Q.play || id >= NP || at < 0 || eng_split())      /* (with two sounds the knobs are the keys' sound's, the lanes the sequencer's) */
         return 0;
     for (i = 0; i < NLANE && p->lane_id[i] != id; i++)
         ;

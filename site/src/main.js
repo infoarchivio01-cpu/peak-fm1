@@ -15,6 +15,7 @@ const CH = {                             /* where each patch comes in, in second
   ambtech: [[0, "HARBOUR FOG"], [9, "SLOW TRAIN"], [18, "PULSE DRIFT"], [27, "GHOST CHORD"], [34, "VELVET LOOP"], [41, "LOW ORBIT"], [51, "MOONLIT PIER"], [58, "AFTERGLOW"]],
   poly: [[0, "CHORUS POLY"], [3, "KALIMBA"], [5, "GLASS PLUCK"], [10, "STRING SECT"], [15, "VIBES"], [18, "SUPER SAW"], [22, "REED PIANO"], [25, "HOOVER"], [27, "WAVE WALK"], [35, "CHURCH BELL"], [40, "BERLIN"]],
   seq: [[0, "ACID LINE"], [11.6, "FM BELLS"], [16.6, "GLASS PLUCK"], [23.8, "BASIC DUB"], [33.4, "TITAN"]],
+  two: [[0, "ROLLER"], [3.6, "ALPENGLOW"], [17.7, "SLOW TRAIN"], [31.9, "DARK RIDGE"]],
   loop: [[0, "WIND CHAPEL"], [1.4, "DUB CHORD"], [7.6, "WAREHOUSE"], [17, "GLASS PLUCK"]],
 };
 /* ---- the display when it follows a demo, or an install ---- */

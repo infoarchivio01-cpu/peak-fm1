@@ -1,0 +1,281 @@
+# two sounds at once: the sequencer keeps one, the keys play another
+wait 700
+expect two 0
+expect helpwide 0
+midi B0 20 00
+midi C0 05 00
+wait 400
+expect patch 5
+# HOME + SEL: the sound in hand is the sequencer's, on the same page
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 200
+expect two 1
+expect twoat 5
+expect twoloose 0
+expect page 0
+shot two-home.png
+# the keys take another one; the sequencer's stays
+turn PRESET 3 60
+wait 300
+expect patch 8
+expect twoat 5
+expect two 1
+# the pattern plays its own voices, a key the others
+tap PLAY
+wait 700
+expect seq 1
+expect voicesb >0
+expect voicesa 0
+key 12 down 100
+wait 60
+expect voicesa >0
+expect voicesb >0
+# another sound for the keys, under a pattern that goes on
+turn PRESET 1 60
+wait 250
+expect patch 9
+expect seq 1
+expect voicesb >0
+key 12 up
+tap PLAY
+wait 60
+expect held 0
+wait 9000
+expect voices 0
+# recorded: the keys are heard with the sound that will play them back
+tap SEQ
+turn SELECT 3 60
+turn K1 15 30
+wait 60
+expect pat 15
+tap REC
+key 12 down 100
+wait 60
+expect voicesa 0
+expect voicesb >0
+key 12 up
+wait 30
+expect held 0
+expect sc0 1
+tap REC
+key 14 down 100
+wait 60
+expect voicesa >0
+key 14 up
+wait 30
+expect held 0
+# a key let go after REC went off under it
+tap REC
+key 9 down 100
+wait 40
+tap REC
+wait 40
+key 9 up
+wait 40
+expect held 0
+# a step listened to sounds as the sequencer will play it
+wait 9000
+tap SEQ
+expect voices 0
+turn K1 1 60
+turn K1 -1 60
+wait 60
+expect voicesa 0
+wait 9000
+# MIDI: its channel is 2 while the synth hears them all
+midi 91 3C 64
+wait 40
+expect voicesb >0
+expect voicesa 0
+midi 90 3C 64
+wait 40
+expect voicesa >0
+midi 80 3C 00
+midi 81 3C 00
+wait 40
+expect held 0
+midi 92 40 64
+wait 40
+expect held 1
+midi 82 40 00
+wait 40
+expect held 0
+# a pedal each
+midi B1 40 7F
+midi 91 3C 64
+midi 90 43 64
+wait 40
+midi 81 3C 00
+midi 80 43 00
+wait 40
+expect held 1
+midi B1 40 00
+wait 40
+expect held 0
+midi B0 40 7F
+midi 91 3C 64
+midi 90 43 64
+wait 40
+midi 81 3C 00
+midi 80 43 00
+wait 40
+expect held 1
+midi B0 40 00
+wait 40
+expect held 0
+# all notes off, on its channel: only its notes
+midi 91 3C 64
+midi 90 43 64
+wait 40
+midi B1 7B 00
+wait 40
+expect held 1
+midi 80 43 00
+wait 40
+expect held 0
+# a Program Change on it, and the note right after is not lost
+midi C1 0B 00
+midi 91 40 64
+wait 200
+expect twoat 11
+expect patch 9
+expect voicesb >0
+midi 81 40 00
+wait 40
+expect held 0
+midi B1 20 01
+midi C1 70 00
+wait 200
+expect twoat 240
+expect patch 9
+# its page: the last of SEQ. BALANCE, TYPE, SOUND, off and on
+tap HOME
+wait 30
+tap SEQ
+turn SELECT -1 60
+wait 60
+shot two-page.png
+turn K4 4 60
+wait 60
+expect twobal 4
+turn K2 -1 60
+wait 300
+expect two 1
+turn K3 2 60
+wait 300
+expect two 1
+shot two-page2.png
+turn K1 -1 60
+wait 200
+expect two 0
+shot two-off.png
+turn K1 1 60
+wait 200
+expect two 1
+turn K2 1 60
+wait 300
+# kept without SAVE, and there after the power is cut
+midi C1 70 00
+wait 300
+turn K4 1 60
+wait 4000
+reboot
+wait 700
+expect two 1
+expect twoat 240
+expect twobal 5
+expect octave 2
+midi 91 3C 64
+wait 40
+expect voicesb >0
+midi 81 3C 00
+wait 40
+# an edited sound given: not what is stored, until it is saved
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 200
+expect two 0
+tap EDIT
+turn K1 20 60
+wait 60
+tap HOME
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 200
+expect two 1
+expect twoloose 1
+tap HOME
+wait 30
+tap SEQ
+turn SELECT -1 60
+wait 60
+shot two-loose.png
+tap HOME
+tap SAVE
+wait 60
+tap SAVE
+wait 300
+expect twoloose 0
+expect twoat 255
+expect patch 255
+turn PRESET -1 60
+wait 4000
+reboot
+wait 700
+expect two 1
+expect twoat 255
+# one sound again: kept as well
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 4000
+reboot
+wait 700
+expect two 0
+key 12 down 100
+wait 60
+expect voices >0
+key 12 up
+wait 40
+expect held 0
+# a key that moves the pattern, held while a second sound comes: let go then, the next time it is a note like any other
+tap HOME
+wait 30
+tap SEQ
+turn SELECT 3 60
+turn K1 -15 30
+turn SELECT 1 60
+turn K3 1 60
+wait 60
+tap PLAY
+wait 300
+key 7 down 100
+wait 60
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 200
+expect two 1
+key 7 up
+wait 60
+tap PLAY
+press HOME
+wait 60
+tap SEL
+release HOME
+wait 200
+expect two 0
+key 7 down 100
+wait 60
+key 7 up
+wait 60
+expect held 0

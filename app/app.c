@@ -48,6 +48,8 @@ static int held;                         /* a backup is being read: nothing is w
 PLAT_POOL static struct { uint8_t p[NP]; char name[NAME_LEN]; int16_t at; uint8_t full; } lost_edit;       /* the last edit left behind: HOME + EDIT brings it back */
 static patch_t edit;                     /* its name and category; the values live in the engine */
 static int cur;                          /* the patch playing: factory, then the user's */
+/* the second sound (eng_load2), the sequencer's: its patch, -1 none chosen yet; loose: what sounds is not what is stored there */
+static struct { uint8_t on, loose; int8_t bal; int16_t at; uint32_t load_at; char name[NAME_LEN]; } two;
 
 static int npatch(void) { return preset_count() + NUSER; }
 static int is_user(int i) { return i >= preset_count(); }
@@ -96,6 +98,7 @@ static void globals_apply(void)
     g->bpm = set.bpm;
     g->ext_clock = set.clk;
     g->tune = (int8_t)(set.tune - 50);
+    g->bal = two.bal;
     plat_usb_audio_full(set.usb);
     touch_curve(set.velc - 5);
     sn_cfg.t_curve = (uint16_t)(240.0f * fm_exp2f((float)(set.velc - 5) * 0.2f) + 0.5f);      /* the seven top keys are sensed another way, with a curve of their own: bent as much */
@@ -113,6 +116,7 @@ static void settings_default(void)
     set.spare = 3;
     set.keys = 1;
     set.oct = 2;
+    set.rsv = 1;
 }
 static const struct { const char *label; uint8_t lo, hi; } GDEF[NGLOB] = {
     {"TEMPO", 40, 240}, {"CLOCK", 0, 2}, {"TUNE", 0, 100}, {"MIDI CH", 0, 16}, {"VEL CURVE", 0, 10}, {"USB OUT", 0, 1}, {"MIDI OUT", 0, 2}};
@@ -126,14 +130,15 @@ static uint8_t *gval(int id)
 #define NSCOPE 128
 static volatile int8_t scope[NSCOPE];    /* a wave of the output, taken from a rising zero crossing */
 static volatile int scope_n = NSCOPE;
-static uint32_t pbank;
+static uint32_t pbank[2];
+static volatile int program2 = -1;       /* one for the second sound */
 static volatile int program = -1;        /* a Program Change waiting for the main loop */
 
 static void midi_in(void)
 {
     static uint8_t chan;
     uint32_t pkt;
-    int port;
+    int port, q;
     if (chan != set.chan) {              /* another channel: nobody lets go the notes and the pedal of the last one */
         chan = set.chan;
         eng_panic();
@@ -150,22 +155,27 @@ static void midi_in(void)
             eng_clock(st);
             continue;
         }
-        if (st >= 0xF0u || (set.chan && (st & 15u) != set.chan - 1u))
+        q = two.on && (st & 15u) == (set.chan ? set.chan % 16u : 1u);        /* the second sound listens on the next channel; on 2 when the first hears ALL */
+        if (st >= 0xF0u || (!q && set.chan && (st & 15u) != set.chan - 1u))
             continue;
         if ((st & 0xF0u) == 0xB0u && (d1 == 32u || d1 == 0u)) {      /* Bank Select: 128 patches a bank */
             if (d1 == 32u)
-                pbank = d2;
-        } else if ((st & 0xF0u) == 0xC0u)
-{
-            program = (int)(d1 + 128u * pbank);
+                pbank[q] = d2;
+        } else if ((st & 0xF0u) == 0xC0u && q) {
+            program2 = (int)(d1 + 128u * pbank[1]);
+            if (program2 != two.at || two.loose)
+                eng_hold(1, 1);
+        } else if ((st & 0xF0u) == 0xC0u) {
+            program = (int)(d1 + 128u * pbank[0]);
             if (program != cur)
-                eng_hold(1);             /* the notes after it are for the new sound */
+                eng_hold(0, 1);          /* the notes after it are for the new sound */
+        } else {
+            eng_midi((st & 0xF0u) | (uint32_t)q, d1, d2);
         }
-        else
-            eng_midi(st, d1, d2);
     }
 }
 
+_Static_assert(APP_BLOCK <= ENG_MAXN / 2, "engine.c: a block of the second sound");
 PLAT_POOL static int32_t clean[2u * APP_BLOCK];            /* the block without the metronome */
 static uint8_t clicked;
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n)
@@ -232,7 +242,7 @@ void app_overload(void) { eng_overload(); }
 #include "seq_values.c"
 
 /* ------------------------------------------------------------------ pages --- */
-enum { GX_HOME, GX_WAVE, GX_MIX, GX_FILT, GX_ENV, GX_LFO, GX_SLOT, GX_ARP, GX_FX, GX_VOICE, GX_SET, GX_SAVE, GX_ROLL, GX_TRIG, GX_PATS, GX_SCALE, GX_LANE, GX_TOOL, GX_TUNE, GX_CHORD };
+enum { GX_HOME, GX_WAVE, GX_MIX, GX_FILT, GX_ENV, GX_LFO, GX_SLOT, GX_ARP, GX_FX, GX_VOICE, GX_SET, GX_SAVE, GX_ROLL, GX_TRIG, GX_PATS, GX_SCALE, GX_LANE, GX_TOOL, GX_TUNE, GX_CHORD, GX_TWO };
 typedef struct {
     const char *title;
     uint8_t btn, gx, arg;                /* its button, its picture, which one */
@@ -267,7 +277,7 @@ static const page_t PAGE[] = {
     {"SEQUENCE", B_SEQ, GX_ROLL, 0, {QS_STEP, QS_NOTE, QS_GATE, QS_VEL}}, {"SEQ STEP", B_SEQ, GX_ROLL, 1, {QS_STEP, QS_PROB, QS_RAT, QS_SLIDE}},
     {"STEP KEYS", B_SEQ, GX_TRIG, 0, {QP_LEN, QP_RATE, QP_DIR, QP_SWING}}, {"PATTERNS", B_SEQ, GX_PATS, 0, {QP_PAT, QP_NEXT, QP_REPS, QP_TRANS}},
     {"SCALE, KEYS", B_SEQ, GX_SCALE, 0, {QP_ROOT, QP_SCALE, QP_KEYS, QP_MUT}}, {"MOVES", B_SEQ, GX_LANE, 0, {QL_LANE, QS_STEP, QL_VAL, QL_SMOOTH}},
-    {"TOOLS, TEMPO", B_SEQ, GX_TOOL, 0, {QT_TOOL, G_BPM, QT_CLICK, G_NONE}},
+    {"TOOLS, TEMPO", B_SEQ, GX_TOOL, 0, {QT_TOOL, G_BPM, QT_CLICK, G_NONE}}, {"SECOND SOUND", B_SEQ, GX_TWO, 0, {QW_ON, QW_CAT, QW_NUM, QW_BAL}},
     {"VOICE", B_GLO, GX_VOICE, 0, {P_VMD, P_UNI, P_UDT, P_USP}}, {"CHORD", B_GLO, GX_CHORD, 0, {QC_CHORD, QC_INV, QC_OPEN, G_NONE}}, {"GLIDE", B_GLO, GX_VOICE, 1, {P_GLO, P_GLT, P_PRE, G_NONE}},
     {"CLOCK, TUNING", B_GLO, GX_SET, 0, {G_BPM, G_CLK, G_TUNE, G_VELC}}, {"SETTINGS", B_GLO, GX_SET, 1, {G_CHAN, G_KEYS, G_USB, G_NONE}},
     {"SAVE PATCH", B_SAVE, GX_SAVE, 0, {G_NONE, G_NONE, G_NONE, G_NONE}},
@@ -443,6 +453,18 @@ static void put_aside(void)
     lost_edit.full = 1;
 }
 static uint32_t load_ms;                 /* how long the last patch took */
+static void patch_values(int i, uint8_t *p)               /* as it is stored; an empty place: the plain sound */
+{
+    int k;
+    if (!is_user(i)) {
+        preset_get(i, p);
+        return;
+    }
+    if (!user_at(i)->name[0])
+        eng_defaults(p);
+    for (k = 0; k < NP && user_at(i)->name[0]; k++)
+        p[k] = user_at(i)->p[k];
+}
 static void load_now(int i)
 {
     uint32_t t0 = plat_ms();
@@ -454,18 +476,7 @@ static void load_now(int i)
     ui.fresh = 0;
     cur = i;
     ui.pend = i;
-    if (is_user(i)) {
-        patch_t *u = user_at(i);
-        if (u->name[0]) {
-            int k;
-            for (k = 0; k < NP; k++)
-                p[k] = u->p[k];
-        } else {
-            eng_defaults(p);
-        }
-    } else {
-        preset_get(i, p);
-    }
+    patch_values(i, p);
     scopy(edit.name, name_of(i), NAME_LEN);
     eng_load(p);
     load_ms = plat_ms() - t0;
@@ -473,6 +484,100 @@ static void load_now(int i)
     ui.edits = eng_edits();
     dirty();
 }
+/* the second sound, as it is stored */
+static void two_load(void)
+{
+    uint8_t p[NP];
+    two.load_at = 0;
+    two.loose = 0;
+    two.on = 1;
+    patch_values(two.at, p);
+    scopy(two.name, name_of(two.at), NAME_LEN);
+    eng_load2(p);
+    dirty();
+}
+static void two_end(void)
+{
+    two.on = two.loose = 0;
+    two.load_at = 0;
+    eng_load2(0);
+    dirty();
+}
+static void two_give(void)               /* the sequencer keeps the sound in hand, edits and all; the keys are free for another */
+{
+    uint8_t p[NP];
+    int k;
+    if (ui.pend != cur)
+        load_now(ui.pend);
+    for (k = 0; k < NP; k++)
+        p[k] = eng_get(k);
+    seq_base(p);
+    two.on = 1;
+    two.at = (int16_t)cur;
+    two.loose = ui.edited;
+    two.load_at = 0;
+    scopy(two.name, edit.name, NAME_LEN);
+    eng_load2(p);
+    dirty();
+}
+static void two_say(void)
+{
+    app_say(two.on ? "SEQ PLAYS" : "ONE", two.on ? two.name : "SOUND");
+    set_t = plat_ms() | 1u;
+}
+static int next_cat(int i, int d)        /* the first patch of the category after, or before */
+{
+    int c = cat_of(i), k = i;
+    if (d > 0) {
+        while (k < npatch() && cat_of(k) == c)
+            k++;
+        return k < npatch() ? k : i;
+    }
+    while (k >= 0 && cat_of(k) == c)
+        k--;
+    if (k < 0)
+        return i;
+    for (c = cat_of(k); k > 0 && cat_of(k - 1) == c; k--)
+        ;
+    return k;
+}
+static void two_turn(int id, int d, int fast)              /* the knobs of SECOND SOUND */
+{
+    int i, at = two.at < 0 ? cur : two.at;
+    if (id == QW_BAL) {
+        two.bal = (int8_t)clamp(two.bal + d, -15, 15);
+        globals_apply();
+        set_t = plat_ms() | 1u;
+        return;
+    }
+    if (id == QW_ON) {
+        if ((d > 0) == two.on)
+            return;
+        if (two.on)
+            two_end();
+        else if (two.at < 0)
+            two_give();
+        else
+            two_load();
+        two_say();
+        return;
+    }
+    if (id == QW_CAT)
+        for (i = 0; i < (d < 0 ? -d : d); i++)
+            at = next_cat(at, d);
+    else
+        at = clamp(at + d * (fast ? 3 : 1), 0, npatch() - 1);
+    if (at == two.at && !two.loose)
+        return;
+    two.at = (int16_t)at;
+    two.loose = 0;
+    scopy(two.name, name_of(at), NAME_LEN);
+    if (two.on)
+        two.load_at = (plat_ms() + 110u) | 1u;
+    set_t = plat_ms() | 1u;
+    ui.dirty_pic = 1;
+}
+
 static void choose(int i)                /* shown at once, loaded when the knob rests */
 {
     i = clamp(i, 0, npatch() - 1);
@@ -504,6 +609,25 @@ static void save_begin(void)
     ui.page = NPAGE - 1;
     dirty();
 }
+static void two_saved(int i)             /* place i was written: is it the second sound? */
+{
+    const patch_t *u = user_at(i);
+    const uint8_t *p = eng_patch2();
+    int k, j, same = two.on;
+    for (k = 0; k < NP && same; k++) {
+        for (j = 0; j < NLANE && sp()->lane_id[j] != k; j++)
+            ;                            /* (what the pattern moves may be anywhere) */
+        same = j < NLANE || p[k] == u->p[k];
+    }
+    if (same && (two.loose || two.at == i)) {
+        two.at = (int16_t)i;
+        two.loose = 0;
+        scopy(two.name, u->name, NAME_LEN);
+        set_t = plat_ms() | 1u;
+    } else if (two.at == i) {
+        two.loose = two.on;
+    }
+}
 static void save_commit(void)
 {
     int i = preset_count() + ui.save_slot, b = ui.save_slot / 8, k, n;
@@ -523,6 +647,8 @@ static void save_commit(void)
             ui.edited = 0;
             load_now(0);
         }
+        if (two.at == i)
+            two.loose = two.on;          /* it sounds on; at the next start its place is empty */
         app_say("ERASE", k == 0 ? "DONE" : "FAILED");
         dirty();
         return;
@@ -544,6 +670,7 @@ static void save_commit(void)
         scopy(edit.name, u->name, NAME_LEN);
         ui.edited = 0;
         ui.page = 0;
+        two_saved(i);
         app_say("SAVED", u->name);
     } else {
         app_say("SAVE", "FAILED");
@@ -563,11 +690,16 @@ static void banks_load(void)
 }
 static int settings_store(void)          /* by SAVE on their page, and by themselves once they are left alone; the patch at power-on only by SAVE */
 {
+    __typeof__(set) k;
     if (held)
         return -1;
     set.rsv = (uint8_t)((seq_click ^ 1u) << 4 | 1u);
     set_t = 0;
-    return plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+    k = set;                             /* the second sound, in bits that were 0 until 0.17: on, one of the user's; its place; BALANCE beside the octave */
+    k.rsv |= (uint8_t)(two.on << 6 | (two.at >= 0 && is_user(two.at)) << 7);
+    k.spare = (uint8_t)(two.at < 0 ? 3 : is_user(two.at) ? two.at - preset_count() : two.at);
+    k.oct |= (uint8_t)((two.bal & 31) << 3);
+    return plat_store_save(OBJ_SETTINGS, &k, sizeof k);
 }
 static void stored(void)                 /* everything the flash keeps, at the start and after a restore */
 {
@@ -576,7 +708,10 @@ static void stored(void)                 /* everything the flash keeps, at the s
         settings_default();
     for (i = 0; i < NGLOB; i++)
         *gval(G_BPM + i) = (uint8_t)clamp(*gval(G_BPM + i), GDEF[i].lo, GDEF[i].hi);
-    set.oct = (uint8_t)clamp(set.oct, 0, 4);
+    two.bal = (int8_t)clamp(((set.oct >> 3) ^ 16) - 16, -15, 15);
+    set.oct = (uint8_t)clamp(set.oct & 7, 0, 4);
+    two.on = set.rsv >> 6 & 1u;
+    two.at = (int16_t)(set.rsv >> 7 ? preset_count() + (set.spare & 31) : !two.on && set.spare == 3 ? -1 : clamp(set.spare, 0, preset_count() - 1));
     banks_load();
     seq_restore();
     if ((set.rsv & 15u) != 1u)                    /* saved by 0.9: its 95 factory patches, then the user's */
@@ -584,6 +719,12 @@ static void stored(void)                 /* everything the flash keeps, at the s
     set.rsv = (uint8_t)((set.rsv & 0x30u) | 1u);
     seq_click = (uint8_t)clamp((set.rsv >> 4 & 3u) ^ 1u, 0, 2);     /* kept as what differs from IN REC */
     load_now(clamp(set.patch < 0 ? npatch() + set.patch : set.patch, 0, npatch() - 1));
+    if (two.on)
+        two_load();
+    else
+        two_end();
+    if (two.at >= 0)
+        scopy(two.name, name_of(two.at), NAME_LEN);
 }
 void app_init(void)
 {
@@ -784,6 +925,11 @@ static void press_btn(uint32_t k)
         }
         if (k == B_SAVE) {
             blank();
+            return;
+        }
+        if (k == B_SEL) {                /* two sounds: the sequencer keeps this one; or one again */
+            two.on ? two_end() : two_give();
+            two_say();
             return;
         }
         if (k == B_OCTDN) {
@@ -1332,6 +1478,8 @@ static void draw_top(void)
             rtext(232, 63, &FONT_XS, seq_playing() ? "OCT- ERASE  OCT+ UNDO" : "OCT+ REST  OCT- BACK", K_LAMP);
         else if (ui.edited)
             rtext(232, 63, &FONT_XS, "EDITED: PRESS SAVE", K_LAMP);
+        else if (two.on)
+            rtext(232 - text_w(&FONT_XS, two.name), 63, &FONT_XS, "SEQ: ", K_STEEL), rtext(232, 63, &FONT_XS, two.name, K_LAMP);
         else
             rtext(232, 63, &FONT_XS, "HOLD HOME: MORE", K_STEEL);
         cv_blit(0, 0);
@@ -1691,6 +1839,7 @@ static void draw_pic(void)
     case GX_TOOL: pic_tool(); break;
     case GX_TUNE: pic_tune(); break;
     case GX_CHORD: pic_chord(); break;
+    case GX_TWO: pic_two(); break;
     default: pic_text(p->gx, p->arg);
     }
     cv_blit(0, 53);
@@ -1774,7 +1923,7 @@ void app_log(void (*line)(const char *t))
     line(t);
     q = num(t, "pa ln ", p->len), q = num(q, " rt ", p->rate), q = num(q, " tr ", p->trans - 64), q = num(q, " dy ", (int)sq.dirty);
     line(t);
-    q = num(t, "md ar ", eng_get(P_ARO)), q = num(q, " la ", eng_latched()), q = num(q, " bp ", (int)(eng_bpm_now() + 0.5f)), q = num(q, " ch ", eng_global()->chord), q = num(q, " ck ", seq_click);
+    q = num(t, "md ar ", eng_get(P_ARO)), q = num(q, " la ", eng_latched()), q = num(q, " bp ", (int)(eng_bpm_now() + 0.5f)), q = num(q, " ch ", eng_global()->chord), q = num(q, " ck ", seq_click), q = num(q, " tw ", two.on ? two.at + 1 : 0);
     line(t);
     q = num(t, "ld pc ", (int)plat_cpu_pct()), q = num(q, " c2 ", plat_cpu2_on()), q = num(q, " xr ", (int)plat_xruns()), q = num(q, " lt ", (int)load_ms);
     line(t);
@@ -1832,8 +1981,20 @@ void app_frame(void)
         if (to != cur)
             load_now(to);
         if (program < 0)
-            eng_hold(0);
+            eng_hold(0, 0);
     }
+    if (program2 >= 0) {
+        int to = clamp(program2, 0, npatch() - 1);
+        program2 = -1;
+        if (two.on && (to != two.at || two.loose)) {
+            two.at = (int16_t)to;
+            two_load();
+        }
+        if (program2 < 0)
+            eng_hold(1, 0);
+    }
+    if (two.load_at && now >= two.load_at)
+        two_load();
     if (ui.pend != cur && now >= ui.load_at)
         load_now(ui.pend);
     if (set_t && now - set_t > 2000u && PAGE[ui.page].gx != GX_SET && !held)
@@ -1931,6 +2092,8 @@ void app_host_reboot(void)               /* what the RAM held is gone; what the 
     memset(&ui, 0, sizeof ui);
     memset(&sq, 0, sizeof sq);
     memset(&lost_edit, 0, sizeof lost_edit);
+    memset(&two, 0, sizeof two);
+    two.at = -1;
     memset(&set, 0, sizeof set);
     memset(bank_ram, 0, sizeof bank_ram);
     ui.touched = sq.hold = -1;
@@ -1944,6 +2107,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "patch")) *got = cur;
     else if (!strcmp(what, "voices")) { uint32_t m = eng_voices(); for (*got = 0; m; m &= m - 1u) ++*got; }
     else if (!strcmp(what, "arp")) *got = eng_get(P_ARO);
+    else if (!strcmp(what, "two")) *got = eng_split() + 2 * (two.on != eng_split());       /* (2, 3: the screen and the engine disagree) */
+    else if (!strcmp(what, "twoat")) *got = two.at;
+    else if (!strcmp(what, "holding")) { extern int eng_held_state(void); *got = eng_held_state(); }
+    else if (!strcmp(what, "twoloose")) *got = two.loose;
+    else if (!strcmp(what, "twobal")) *got = two.bal;
+    else if (!strncmp(what, "twop", 4)) { for (*got = -9, k = 0; k < NP; k++) if (!strcmp(what + 4, PARAM_ID[k])) *got = eng_patch2()[k]; }
+    else if (!strcmp(what, "voicesa")) *got = __builtin_popcount(eng_voices() & 0x55u);
+    else if (!strcmp(what, "voicesb")) *got = __builtin_popcount(eng_voices() & 0xAAu);
     else if (!strcmp(what, "latch")) *got = eng_latched();
     else if (!strcmp(what, "edited")) *got = ui.edited;
     else if (!strncmp(what, "tune", 4)) *got = tune_get(atoi(what + 4) - 1);

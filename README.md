@@ -13,6 +13,7 @@ pads and textures, with a step sequencer, MIDI and stereo USB audio into your DA
 - Distortion, chorus, delay, and a reverb with shimmer
 - A new patch in six buttons, with a line on the screen that says what every knob does
 - A step sequencer that plays any patch: 16 patterns of up to 64 steps with chords, chance, strikes, slides and recorded knob movements; one button takes out a wrong note
+- Two sounds at once, four notes each: the sequencer keeps one while the keys play another, or a second track on MIDI channel 2
 - Live and step recording from the keys, with a count-in, undo and erase; tap tempo; chords from one key
 - A random sound of any category at the press of two buttons, and an edit that comes back if you turn the preset knob by mistake
 - Free tuning: each oscillator over ten octaves without steps, off the keys or below hearing if you like
@@ -24,12 +25,14 @@ pads and textures, with a step sequencer, MIDI and stereo USB audio into your DA
 
 ## Status
 
-0.17 is a beta. It has been tested on one real FM-1 on 24 December 2026, driven from a computer: GLO, the arpeggiator and LATCH under held keys,
-the pedal across a patch change, recording across a pattern change, editing and emptying a pattern, the metronome, MIDI and clock from 60 to
-174 BPM, the forty patches of CHORDS and TECHNO with eight notes each, and random handling while it recorded over USB, without a crash or a gap.
-The patches of DETROIT and AMB TECH were played there in 0.15; the others, step recording and saving were last tested there in 0.12. VEL CURVE on
-the seven highest keys needs fingers, and has only been tested in the simulator. The [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases)
-list what changed. `app/tests` has the tests. Hands on the instrument, and other FM-1s, are what it needs next.
+0.18 is a beta. It has been tested on one real FM-1 on 26 December 2026, driven from a computer: two sounds at once (the 36 heaviest pairs of the
+heaviest patches, an outside clock, chords held for a minute and a half, the knobs turning on the heaviest pair), GLO, the pedal, recording across a
+pattern change, editing and emptying a pattern, the metronome, MIDI and clock, and random handling while it recorded over USB, without a crash or a gap.
+With one sound it plays every patch as 0.17 does, sample by sample in the simulator. The [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases)
+list what changed. `app/tests` has the tests.
+
+What to know: two very heavy sounds leave little to spare, and turning knobs on them can cost the quietest note. VEL CURVE on the seven highest keys
+and the MIDI jack with a real cable have only been tried in the simulator and an emulator. Hands on the instrument, and other FM-1s, are what it needs next.
 
 ## Follow, talk, support
 

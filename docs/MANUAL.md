@@ -1,6 +1,6 @@
 # PEAK: the complete guide
 
-For version 0.17, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
+For version 0.18, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
 
 PEAK turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer: three oscillators a voice with Shape, Vsync and
 Density, 16 wavetables, ring modulation and FM, a 12 / 24 dB multimode filter with drive before and after it, three AHDSR
@@ -32,6 +32,8 @@ patches are never overwritten. While there is something to keep, SAVE is lit.
 | **hear a new sound at random** | Hold **HOME**, press **GLO** |
 | **record my own sequence** | **REC**, then **PLAY**. Wait for the four clicks and play. REC again stops recording, PLAY stops the pattern |
 | **undo what I just recorded** | **OCT+**, while the pattern plays and REC is still lit |
+| **play two sounds at once** | Choose the sequencer's sound, hold **HOME** and press **SEL**. Then choose another for the keys with **PRESETS** |
+| **go back to one sound** | The same again: hold **HOME**, press **SEL** |
 | **start from an empty pattern** | **SEQ**, SELECT to PATTERNS, KNOB 1 to 16 |
 | **take out one wrong note** | **SEQ**, KNOB 1 to the note (you hear it while the sequencer is stopped), then **OCT-** |
 | **put that note back** | **OCT+** on the same page. It remembers the last 16 |
@@ -63,6 +65,7 @@ patches are never overwritten. While there is something to keep, SAVE is lit.
 | **HOME** | Alone, back to the patch. Held, it lists what it does with the other buttons; press one and you stay on the page you were on |
 | **HOME held + PLAY or REC** | ANIMATE 1 and 2, while held. 1 opens the filter; 2 floods the delay and the reverb |
 | **HOME held + SEQ** | LATCH: the chord or the arpeggio stays on. With an ANIMATE held, it locks that one |
+| **HOME held + SEL** | Two sounds: the sequencer keeps the one you hear, and the keys are free for another. Again: one sound |
 | **HOME held + SAVE** | A new patch, from one plain saw |
 | **HOME held + EDIT** | Your edit, or the patch as it was stored. If you turned PRESETS by mistake, it brings the edit back |
 | **HOME held + GLO** | RANDOM: a new sound of the current category |
@@ -81,7 +84,7 @@ HOME's four knobs are macros that suit any patch: **TIMBRE** (the waveforms), **
 ![The SEQUENCE page: sixteen steps drawn as notes, the one playing lit](img/screen-seq.png)
 
 There are 16 patterns of up to 64 steps, 15 of them filled in to start from. They are apart from the patches: change the patch
-while one plays and it goes on with the new sound. With the arpeggiator on, the arpeggiator plays the sequencer's notes.
+while one plays and it goes on with the new sound, or with its own if you gave it a second one. With the arpeggiator on, the arpeggiator plays the sequencer's notes.
 
 | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
@@ -92,6 +95,7 @@ while one plays and it goes on with the new sound. With the arpeggiator on, the 
 | **SCALE, KEYS** | Root | Scale | What the keys do while it plays | Variations, in percent |
 | **MOVES** | Lane | Step | The value there | Smooth: the movement glides from step to step |
 | **TOOLS, TEMPO** | Random, clear, copy, paste, double, left, right, up, down, reverse, no moves, undo. SAVE does it | Tempo | Click: off, while recording, always | |
+| **SECOND SOUND** | On or off | Its category | Which sound | Balance: left, the keys louder; right, the sequencer |
 
 - **Switching steps by hand:** on STEP KEYS the 16 white keys are the steps. Tap one to switch it on or off; hold it and the four
   knobs change its note, length, velocity and chance. Black keys 1 to 4 choose the bar.
@@ -109,6 +113,29 @@ while one plays and it goes on with the new sound. With the arpeggiator on, the 
 - **Keeping them:** press SAVE on one of the sequencer's pages other than TOOLS. Until then the screen says PRESS SAVE TO KEEP IT.
 - **With another clock:** it follows the tempo that comes in, over USB or the MIDI jack, and PLAY brings it in on the next bar. With CLOCK on
   TEMPO+SEQ (GLO, CLOCK page) Start and Stop drive it too. MIDI OUT on KEYS+SEQ, in SETTINGS, sends its notes over USB.
+
+## Two sounds at once
+
+![The SECOND SOUND page: what the keys play, what the sequencer plays, and how loud each is](img/screen-two.png)
+
+The sequencer can have a sound of its own while the keys play another: a bass line going round, and a pad under your fingers.
+
+1. Choose the sound for the sequencer and press **PLAY**: the pattern plays it.
+2. Hold **HOME** and press **SEL**. The screen says *SEQ PLAYS* and its name.
+3. Turn **PRESETS**: the keys get another sound, and the pattern goes on with its own.
+
+HOME always shows what the sequencer plays. The **SECOND SOUND** page, the last one of SEQ, changes it and sets the balance of the two. The choice keeps itself,
+and is there when you switch on again.
+
+- **The voices are shared:** four notes for each sound, instead of eight for one.
+- **One chorus, one delay and one reverb serve both.** Each sound uses its own amount of them, and their character (the echo's time, the size of the room) is that
+  of the keys' sound. Each has a distortion of its own.
+- **While you record,** the keys play the sequencer's sound: you hear what will come back.
+- **Knob movements** are recorded with one sound only. Those a pattern already has move the sequencer's sound.
+- **The arpeggiator, LATCH and one-finger chords** belong to the keys.
+- **If the sound you give it has been edited,** the page says *NOT SAVED YET*: save it, or the next time you switch on you will find the stored one.
+- **From a computer or a groovebox** the second sound has its own MIDI channel: 2 when MIDI CH is ALL, else the one after yours. It takes notes, the pedal, pitch
+  bend, modulation, expression and program changes.
 
 ## Making a sound
 
@@ -342,6 +369,10 @@ The amp envelope shapes the loudness. The two mod envelopes move something else,
 | **TOOLS, TEMPO** | 1 | TOOL | Choose one, then press SAVE. Choices: RANDOM, CLEAR, COPY, PASTE, DOUBLE, LEFT, RIGHT, UP, DOWN, REVERSE, NO MOVES, UNDO. |
 |  | 2 | TEMPO | Beats a minute. |
 |  | 3 | CLICK | The metronome. Choices: OFF, IN REC, ALWAYS. |
+| **SECOND SOUND** | 1 | SOUND 2 | A sound of its own for the sequencer. |
+|  | 2 | TYPE | The kind of sound. |
+|  | 3 | SOUND | Which one the sequencer plays. |
+|  | 4 | BALANCE | Left: the keys. Right: the sequencer. |
 
 ### GLO: voices, chords, settings
 
@@ -496,6 +527,7 @@ The FM-1 appears as a stereo USB audio input at 44.1 kHz and as a MIDI device, b
    groovebox and leaves the sequencer to you; TEMPO+SEQ starts and stops PEAK's own patterns with it.
 4. **On the groovebox:** have it send clock and Start / Stop to that MIDI output, and point a MIDI track at it.
 5. **Turn the metronome off** with HOME + OCT+: here it comes out of the same jack as the sound.
+6. **Two tracks, two sounds:** turn the second sound on (HOME + SEL) and send the second track to MIDI channel 2.
 
 Tested with MIDI bytes sent into the jack's input in an FM-1 emulator: notes, program changes, clock and Start. Not yet with a cable.
 
@@ -579,8 +611,9 @@ If none of these is it, write to [@archivone on Instagram](https://www.instagram
 ## What it asks of the FM-1
 
 Measured on a real FM-1 with the computer recording, the sequencer playing and eight notes held: the heaviest patches take 58 to 78 % of
-the available time, most of them far less. A patch loads in 12 to 23 ms, and saving does not interrupt the sound.
-Some FM-1s have a second processor core that misreads memory. PEAK notices, goes on with one core and plays five voices.
+the available time, most of them far less. With two sounds of four notes each, the heaviest pairs take
+72 to 86 %. Past 90 % PEAK lets the quietest voice go rather than interrupt the sound. A patch loads in 12 to 23 ms, and saving does not interrupt the sound.
+Some FM-1s have a second processor core that misreads memory. PEAK notices, goes on with one core and plays five voices: three and two with two sounds.
 SETTINGS shows the load and the number of cores.
 
 ## Building it
