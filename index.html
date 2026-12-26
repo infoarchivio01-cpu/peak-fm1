@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://infoarchivio01-cpu.github.io/peak-fm1/img/card.png">
 <meta property="og:image:alt" content="The PEAK home screen on an M-VAVE FM-1">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PEAK for the M-VAVE FM-1","alternateName":["PEAK FM-1 firmware","M-VAVE FM-1 custom firmware"],"applicationCategory":"MultimediaApplication","applicationSubCategory":"Synthesizer firmware","operatingSystem":"M-VAVE FM-1","softwareVersion":"0.17","url":"https://infoarchivio01-cpu.github.io/peak-fm1/","image":"https://infoarchivio01-cpu.github.io/peak-fm1/img/card.png","description":"Free, open source firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer with 254 sounds, a step sequencer and stereo USB audio.","downloadUrl":"https://infoarchivio01-cpu.github.io/peak-fm1/firmware/peak-0.17.fwsc","license":"https://www.mozilla.org/MPL/2.0/","author":{"@type":"Organization","name":"ArchivOne","url":"https://github.com/infoarchivio01-cpu/peak-fm1","sameAs":["https://www.instagram.com/archivone/"]},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PEAK for the M-VAVE FM-1","alternateName":["PEAK FM-1 firmware","M-VAVE FM-1 custom firmware"],"applicationCategory":"MultimediaApplication","applicationSubCategory":"Synthesizer firmware","operatingSystem":"M-VAVE FM-1","softwareVersion":"0.18","url":"https://infoarchivio01-cpu.github.io/peak-fm1/","image":"https://infoarchivio01-cpu.github.io/peak-fm1/img/card.png","description":"Free, open source firmware that turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer with 254 sounds, a step sequencer and stereo USB audio.","downloadUrl":"https://infoarchivio01-cpu.github.io/peak-fm1/firmware/peak-0.18.fwsc","license":"https://www.mozilla.org/MPL/2.0/","author":{"@type":"Organization","name":"ArchivOne","url":"https://github.com/infoarchivio01-cpu/peak-fm1","sameAs":["https://www.instagram.com/archivone/"]},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -38,7 +38,7 @@
   <section class="stop hero" data-stop>
     <div>
       <h1>An <span class="nw">eight-voice</span> synth for the <span class="nw">FM-1</span> you already have</h1>
-      <p class="lead">PEAK is free, open source firmware for the <span class="nw">M-VAVE FM-1</span>. Three oscillators a voice, a filter with drive, long dark echoes, a sequencer, and stereo sound over the USB cable.</p>
+      <p class="lead">PEAK is free, open source firmware for the <span class="nw">M-VAVE FM-1</span>. Three oscillators a voice, a filter with drive, long dark echoes, a sequencer with a sound of its own, and stereo audio over the USB cable.</p>
       <p class="keys"><button class="key" type="button" data-demo="techno" aria-pressed="false"><span>Hear it</span></button><a class="key" href="#install">Install it</a></p>
       <p class="also"><button class="plain" id="try" type="button">Play it in the browser first</button></p>
     </div>
@@ -50,6 +50,7 @@
       <p>Pads and drones, dub stabs, chords from one key, a kick with its rumble. Play a demo and the screen follows it, patch by patch.</p>
       <ul class="demos">
         <li><button type="button" data-demo="techno" aria-pressed="false"><span>Techno</span><time>1:30</time></button></li>
+        <li><button type="button" data-demo="two" aria-pressed="false"><span>Two sounds at once, from a real FM-1</span><time>0:46</time></button></li>
         <li><button type="button" data-demo="ambtech" aria-pressed="false"><span>Ambient techno</span><time>1:09</time></button></li>
         <li><button type="button" data-demo="detroit" aria-pressed="false"><span>Detroit</span><time>0:45</time></button></li>
         <li><button type="button" data-demo="ambient" aria-pressed="false"><span>Ambient and pads</span><time>1:51</time></button></li>
@@ -95,7 +96,7 @@
       <div class="three">
         <p>Press Rec, then Play, and what you play lands on the steps, knob movements too. One button takes a wrong note out.</p>
         <p>Tap a white key to switch its step. Each one has its own length, chance, strikes and slide, in patterns of up to 64 steps.</p>
-        <p>It follows Ableton Live or a groovebox and comes in on the bar. Change the sound, and the pattern goes on.</p>
+        <p>Hold Home and press Sel, and the pattern keeps the sound you hear while the keys take another: a bass going round, a pad under your fingers.</p>
       </div>
     </div>
   </section>
@@ -104,7 +105,7 @@
     <div>
       <h2>Put it on your <span class="nw">FM-1</span></h2>
       <p>It happens on this page, over USB, in Chrome or Edge on a Mac, Windows or Linux computer. The instrument on this page shows how far it is.</p>
-      <p class="beta">Version 0.17 is a beta. It has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
+      <p class="beta">Version 0.18 is a beta. It has been tested on one real FM-1, driven from a computer. Tell us how it goes on yours.</p>
     <ol class="flow">
       <li id="s1">
         <h3>Connect the <span class="nw">FM-1</span> and switch it on</h3>
@@ -140,7 +141,7 @@
     <details>
       <summary>If something goes wrong</summary>
       <p>If the cable comes out while the page is writing, connect it again and press Detect: the <span class="nw">FM-1</span> waits in update mode and the page finishes the job. If an <span class="nw">FM-1</span> no longer starts at all, <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools">fm1_rescue</a> can put the original firmware back from a Mac.</p>
-      <p>You can also <a href="firmware/peak-0.17.fwsc" download>download the package</a> (617 KB, version 0.17) and install it with any <span class="nw">FM-1</span> updater. SHA-256: <code>24aa04f074830a13e4ba9b63fd597fbea617db11003f5c6473cd4e115ea4889e</code></p>
+      <p>You can also <a href="firmware/peak-0.18.fwsc" download>download the package</a> (617 KB, version 0.18) and install it with any <span class="nw">FM-1</span> updater. SHA-256: <code>658451b1d7eef8519381c4ae57c240c59da003286b14c1f35c73fc8b567fa39e</code></p>
     </details>
     </div>
   </section>
@@ -150,11 +151,11 @@
 <section class="after" aria-label="Playing it">
   <div>
     <h2>Record it in Ableton Live</h2>
-    <p>The <span class="nw">FM-1</span> shows up as a stereo USB audio input. In Live, choose PEAK <span class="nw">FM-1</span> as the audio input device, set a track to Ext. In 1/2 and record. The level stays full wherever Master is.</p>
+    <p>The <span class="nw">FM-1</span> shows up as a stereo USB audio input. It keeps time with Live and comes in on the bar. In Live, choose PEAK <span class="nw">FM-1</span> as the audio input device, set a track to Ext. In 1/2 and record. The level stays full wherever Master is.</p>
   </div>
   <div>
     <h2>Or leave the computer off</h2>
-    <p>The MIDI jack takes notes, clock and Start, so an Akai Force, an MPC or any groovebox can play it, with the headphone output into its inputs. The <a href="guide/#without-a-computer-with-an-akai-force-an-mpc-or-another-groovebox">guide</a> has the cables and settings.</p>
+    <p>The MIDI jack takes notes, clock and Start, so an Akai Force, an MPC or any groovebox can play it, with the headphone output into its inputs. A second track on MIDI channel 2 plays the second sound. The <a href="guide/#without-a-computer-with-an-akai-force-an-mpc-or-another-groovebox">guide</a> has the cables and settings.</p>
   </div>
   <div>
     <h2>Every button, explained</h2>
