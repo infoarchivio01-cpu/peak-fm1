@@ -104,6 +104,20 @@ $("try").addEventListener("click", () => {
   $("demo").showModal();
 });
 $("democlose").addEventListener("click", () => $("demo").close());
+
+// the tutorial: nothing is asked of YouTube until someone presses play, or a chapter
+const film = $("film"), chapters = document.querySelectorAll("#watch [data-at]");
+chapters.forEach((a) => a.addEventListener("click", (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); audio.pause();
+  const f = document.createElement("iframe"), id = new URL(a.href).searchParams.get("v");
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1&start=${a.dataset.at}`;
+  f.title = "PEAK on the M-VAVE FM-1, the tutorial"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+  film.replaceChildren(f); f.focus();
+  chapters.forEach((c) => c.parentElement.classList.toggle("on", c === a && c.closest("li") !== null));
+  film.scrollIntoView({ block: "nearest" });
+}));
+audio.addEventListener("play", () => film.querySelector("iframe")?.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}', "*"));
 $("demo").addEventListener("close", () => $("demobox").replaceChildren());
 
 /* ---- the installer ---- */
