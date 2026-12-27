@@ -1,6 +1,6 @@
 # PEAK: the complete guide
 
-For version 0.18, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
+For version 0.18.1, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
 
 PEAK turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer: three oscillators a voice with Shape, Vsync and
 Density, 16 wavetables, ring modulation and FM, a 12 / 24 dB multimode filter with drive before and after it, three AHDSR

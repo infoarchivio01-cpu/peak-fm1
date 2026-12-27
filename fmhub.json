@@ -1,0 +1,10 @@
+{
+  "what": "An eight-voice synthesizer for techno and ambient: 254 patches from pads and drones to dub chords, basses and drums, a 64-step sequencer with live recording, and two sounds at once with four notes each. Stereo USB audio goes straight into your DAW.",
+  "author": "ArchivOne",
+  "kinds": ["synth"],
+  "video": "https://youtu.be/tzzkeiO5TiM",
+  "cheat": "https://infoarchivio01-cpu.github.io/peak-fm1/guide/",
+  "image": "docs/img/screen-home.png",
+  "color": "#5CC8FF",
+  "sounds": "none"
+}

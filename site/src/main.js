@@ -144,6 +144,7 @@ const FAIL = {
 function called(id) {
   let m;
   if ((m = new RegExp(`^${META.prefix}(\\d\\d)(\\d\\d)(\\d\\d)$`).exec(id.text))) return `${META.name} ${+m[1]}.${+m[2]}${+m[3] ? "." + +m[3] : ""}`;
+  if ((m = /^FM-1_5800(09|1[0-8])00$/.exec(id.text))) return `${META.name} 0.${+m[1]}`;       // PEAK's number up to 0.18
   if (id.open) return "M-VAVE's FM1 Open firmware";
   if ((m = /^FM-1_0(\d\d)$/.exec(id.text))) return `M-VAVE's own firmware, V${+m[1]}`;
   return `another firmware (${id.text})`;

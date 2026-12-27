@@ -27,7 +27,7 @@ pads and textures, with a step sequencer, MIDI and stereo USB audio into your DA
 
 ## Status
 
-0.18 is a beta. It has been tested on one real FM-1 on 26 December 2026, driven from a computer: two sounds at once (the 36 heaviest pairs of the
+0.18.1 is a beta. It is 0.18 with an identification number of its own (`FM-1_83…`; the old one could be mistaken for another firmware) and was tested on the same FM-1 on 27 December 2026: installed over 0.18, replaced by Felucca 1.8.6, installed again over Felucca, with the saved patches, patterns and settings still there. It has not been installed straight from the official firmware. 0.18 has been tested on one real FM-1 on 26 December 2026, driven from a computer: two sounds at once (the 36 heaviest pairs of the
 heaviest patches, an outside clock, chords held for a minute and a half, the knobs turning on the heaviest pair), GLO, the pedal, recording across a
 pattern change, editing and emptying a pattern, the metronome, MIDI and clock, and random handling while it recorded over USB, without a crash or a gap.
 With one sound it plays every patch as 0.17 does, sample by sample in the simulator. The [releases](https://github.com/infoarchivio01-cpu/peak-fm1/releases)

@@ -1,6 +1,6 @@
 # PEAK's build settings (fm1-base tools/build.py)
 name = "PEAK"
-id_prefix = "FM-1_58"
+id_prefix = "FM-1_83"               # up to 0.18: FM-1_58, inside GIO-1's range
 usb_manufacturer = "ArchivOne"
 usb_product = "PEAK FM-1"
 o2 = ["dsp/engine.c", "dsp/seq.c", "dsp/fx.c", "dsp/wave.c", "dsp/params.c", "dsp/presets.c"]
