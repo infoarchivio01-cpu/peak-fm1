@@ -143,7 +143,7 @@ cable. This page works in Chrome or Edge, and there is nothing to install.</p>
 <script>
 "use strict";
 // --- backup protocol: begin (tools/fm1_backup.py, device/backup.c; tested by tests/backup_page_test.mjs)
-const FW = { name: "PEAK", id: "FM-1_58", magic: "PEAK", version: Number("1"), versionMin: Number("1"), ext: "peak" };
+const FW = { name: "PEAK", id: "FM-1_83", magic: "PEAK", version: Number("1"), versionMin: Number("1"), ext: "peak" };
 const PB = (() => {
   const HS_QUERY = [0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, 0xF7];   // fm1_install.py / fm1ota.js
   // the one with the body 01: the whole identity (HS_QUERY gets NAME_ and three digits, M-UPGRADE 3.11's limit)
