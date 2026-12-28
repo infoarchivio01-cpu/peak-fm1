@@ -28,7 +28,7 @@ def ok(what, cond, got=""):
     if not cond: bad.append(what); print("  FAIL", what, got, flush=True)
 def goto(btn, title):
     d.tap("HOME"); d.wait(.05); d.tap(btn); d.wait(.08)
-    for _ in range(24):
+    for _ in range(27):
         w = d.where()
         if w[-1:] == [title]: return True
         d.turn("SELECT", 1)
@@ -250,6 +250,16 @@ def follow():
         R.append((part, x["sqpa"], x["sqst"], "in the next: %s" % (84 in n1), "in the old one's first step: %s" % o0)); ok(f"{part} of the last step: not in the first step of the pattern that ends", not o0, R[-1]); hit += 84 in n1; d.turn("K2", -14, .02)
     print(*R, sep="\n"); ok("a note before the change is in the pattern that comes", hit > 0, hit); d.press("HOME"); [d.tap("OCT+") for _ in range(ck)]; d.release("HOME"); ok("the metronome as it was", st()["mdck"] == ck); ok("no late audio", st()["ldxr"] == 0)
 def give(): d.press("HOME"); d.wait(.08); d.tap("SEL"); d.release("HOME"); d.wait(.4)
+def memory():
+    """each section opens again on the page it was left on; pressed again, the next group; SEQ never on TOOLS; REC at rest on the steps. Nothing is saved"""
+    at = lambda: st()["atpg"]; seen = {}
+    for b, n in (("SEL", 3), ("EDIT", 2), ("ENV", 2), ("LFO", 6), ("FX", 4), ("SEQ", 3), ("GLO", 2)):
+        goto(b, {"SEL": "OSCILLATOR 1", "EDIT": "FILTER", "ENV": "AMP ENVELOPE", "LFO": "LFO 1", "FX": "EFFECTS", "SEQ": "SEQUENCE", "GLO": "VOICE"}[b]); d.turn("SELECT", n); d.wait(.05); seen[b] = at()
+    for turn in range(2):
+        for b in ("LFO", "ENV", "LFO", "SEL", "GLO", "EDIT", "SEQ", "FX"): d.tap(b); d.wait(.05); x = at(); ok(f"{b} where it was left", x == seen[b], (d.where(), x, seen[b])); (turn and d.tap("HOME"))
+    d.tap("LFO"); d.tap("ENV"); d.tap("LFO"); d.wait(.05); ok("MATRIX 1 after ENV", d.where() == ["MATRIX 1"], d.where()); d.tap("LFO"); d.wait(.05); ok("pressed again: the next group", d.where() == ["FX MATRIX 1"], d.where())
+    goto("SEQ", "MOVES"); d.turn("SELECT", 1); d.wait(.05); ok("TOOLS", d.where() == ["TOOLS, TEMPO"], d.where()); d.tap("ENV"); d.tap("SEQ"); d.wait(.05); ok("SEQ not on TOOLS", d.where() == ["MOVES"], d.where())
+    d.tap("ENV"); d.tap("REC"); d.wait(.1); w = d.where(); d.tap("REC"); d.wait(.1); x = st(); ok("REC shows the steps", w[-1:] == ["SEQUENCE"], w); ok("REC off, nothing written", x["sqrc"] == 0 and x["pady"] == 0, (x["sqrc"], x["pady"])); d.tap("HOME")
 def two():
     """two sounds: HOME + SEL gives one to the sequencer, the keys take others while it plays, both recorded over USB; the heaviest pairs; the second's
     MIDI channel; one sound again. It keeps nothing but the settings' own note of the second sound"""

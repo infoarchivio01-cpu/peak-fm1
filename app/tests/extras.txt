@@ -73,6 +73,7 @@ wait 200
 expect voices >3
 key 7 up
 tap SEQ
+turn SELECT -3 60
 tap REC
 key 7 down 100
 wait 60
@@ -83,6 +84,7 @@ expect cursor 1
 tap REC
 # MINE: the keys held while it is chosen
 tap GLO
+turn SELECT -1 60
 wait 30
 turn SELECT 1
 key 4 down 90

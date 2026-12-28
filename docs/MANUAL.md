@@ -1,6 +1,6 @@
 # PEAK: the complete guide
 
-For version 0.18.1, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
+For version 0.18.2, on the M-VAVE FM-1. Everything PEAK does, button by button and page by page.
 
 PEAK turns the M-VAVE FM-1 into an eight-voice polyphonic synthesizer: three oscillators a voice with Shape, Vsync and
 Density, 16 wavetables, ring modulation and FM, a 12 / 24 dB multimode filter with drive before and after it, three AHDSR
@@ -166,7 +166,7 @@ PRESETS, turn KNOB 4 to ERASE and press SAVE again.
 
 ## Every page, knob by knob
 
-SELECT turns the pages of a section, and pressing the section's button again jumps to its next group. The words in capitals are the ones on the screen.
+SELECT turns the pages of a section, and pressing the section's button again jumps to its next group. Each section opens on the page you left it on, until you switch the FM-1 off. Two exceptions: SEQ never opens on TOOLS, where SAVE runs a command, and REC with the sequencer stopped shows the steps. The words in capitals are the ones on the screen.
 
 <!-- pages: made by site/guide.py -->
 

@@ -53,6 +53,7 @@ turn SELECT 1 40
 wait 40
 tap HOME
 tap SEQ
+turn SELECT -3 60
 turn SELECT 3 40
 turn K1 15 30
 wait 60
@@ -66,6 +67,7 @@ release HOME
 tap SEQ
 tap HOME
 tap SEQ
+turn SELECT -1 60
 tap REC
 wait 60
 shot e5-step.png

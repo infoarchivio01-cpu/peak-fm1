@@ -84,6 +84,7 @@ wait 60
 # stopped between the note and the change: the next take starts clean
 tap HOME
 tap SEQ
+turn SELECT -3 60
 turn SELECT 3 60
 turn K1 15 30
 wait 60

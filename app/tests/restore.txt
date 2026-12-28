@@ -32,6 +32,7 @@ tap SAVE
 wait 300
 expect patch 0
 tap SEQ
+turn SELECT -3 60
 turn SELECT 6 40
 turn K1 1
 tap SAVE
@@ -58,6 +59,7 @@ wait 400
 expect patch 255
 shot restored.png
 tap SEQ
+turn SELECT -2 60
 turn SELECT 3 40
 turn K1 15 30
 wait 60

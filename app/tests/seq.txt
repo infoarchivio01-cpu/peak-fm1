@@ -133,6 +133,7 @@ tap GLO
 turn SELECT 3 60
 turn K2 1
 tap SEQ
+turn SELECT -3 60
 turn SELECT 3 40
 wait 700
 midi FA 00 00
@@ -187,6 +188,7 @@ tap PLAY
 wait 60
 expect seq 0
 tap GLO
+turn SELECT -3 60
 turn SELECT 3 60
 turn K2 -1
 wait 700

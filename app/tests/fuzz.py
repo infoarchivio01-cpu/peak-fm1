@@ -52,7 +52,7 @@ def one(seed):
     M+=['wait 200','tap HOME','wait 60','expect page 0','expect seqask 0']
     if v.get('two'): M+=GIVE+['wait 300','expect two 0']
     if v.get('latch'): M+=['press HOME','tap SEQ','release HOME','wait 60','expect latch 0']
-    M+=['wait 100','expect latch 0','expect seq 0','expect rec 0','expect held 0','expect arpstep -1','tap GLO','wait 60','turn SELECT 4 60','wait 40','turn K1 -16 20','wait 40','tap HOME','wait 40','tap GLO','turn SELECT 1 60','wait 30','turn K1 -15 30','wait 60','expect chord 0','midi B0 20 00','midi C0 05 00','wait 400','midi C0 4D 00','wait 400','key 7 down 100','wait 120','expect held 1','expect voices >0','key 7 up','wait 40','expect held 0','tap HOME','wait 40','expect page 0']
+    M+=['wait 100','expect latch 0','expect seq 0','expect rec 0','expect held 0','expect arpstep -1','tap GLO','wait 60',*['turn K1 -16 30','wait 40','turn SELECT 1 60','wait 40']*5,'expect chord 0','midi B0 20 00','midi C0 05 00','wait 400','midi C0 4D 00','wait 400','key 7 down 100','wait 120','expect held 1','expect voices >0','key 7 up','wait 40','expect held 0','tap HOME','wait 40','expect page 0']
     o2,rc2=run(L+M,f'{seed}b'); san+=[l for l in o2.splitlines() if 'runtime error' in l or 'ERROR: Addr' in l]
     bad=[l for l in o2.splitlines() if 'FAIL' in l]
     return seed,rc,rc2,v,sorted(set(san))[:4],bad[:6],o2[-300:] if rc2 not in(0,1) else ''

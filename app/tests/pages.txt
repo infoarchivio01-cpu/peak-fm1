@@ -1,0 +1,81 @@
+# every section opens again on the page it was left on, until the power goes
+wait 700
+tap LFO
+wait 120
+expect page 26
+turn SELECT 6 60
+wait 120
+expect page 32
+tap ENV
+wait 120
+expect page 20
+turn SELECT 2 60
+wait 120
+expect page 22
+tap LFO
+wait 120
+expect page 32
+tap ENV
+wait 120
+expect page 22
+tap LFO
+wait 120
+expect page 32
+# pressed again on its own page: the next group, as before
+tap LFO
+wait 120
+expect page 48
+tap HOME
+wait 120
+expect page 0
+tap LFO
+wait 120
+expect page 48
+tap ENV
+wait 120
+expect page 22
+# the sequencer never opens on TOOLS, where SAVE carries out: on the page before it
+tap HOME
+wait 50
+tap SEQ
+wait 120
+expect page 61
+turn SELECT 3 60
+wait 120
+expect page 64
+tap HOME
+wait 50
+tap SEQ
+wait 120
+expect page 64
+turn SELECT 3 60
+wait 120
+expect page 67
+tap ENV
+wait 120
+expect page 22
+tap SEQ
+wait 120
+expect page 66
+# HOME + OCT- asks on the steps and comes back; what SEQ remembers stays
+tap ENV
+wait 120
+press HOME
+wait 60
+tap OCT-
+wait 120
+expect page 61
+release HOME
+wait 200
+expect page 22
+tap SEQ
+wait 120
+expect page 66
+# REC at rest shows the steps, wherever SEQ was left
+tap ENV
+wait 120
+tap REC
+wait 120
+expect page 61
+tap REC
+wait 120

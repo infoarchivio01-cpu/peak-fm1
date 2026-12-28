@@ -155,6 +155,7 @@ expect patch 9
 tap HOME
 wait 30
 tap SEQ
+turn SELECT -4 60
 turn SELECT -1 60
 wait 60
 shot two-page.png

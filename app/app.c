@@ -291,6 +291,7 @@ static struct {
     char msg[2][24];
     int pend;                            /* the patch chosen, loading when the knob rests */
     uint8_t dirty_top, dirty_pic, dirty_cards, edited, lock[2], ani[2];
+    uint8_t at[B_SEQ + 1];               /* the page each section was left on, 0 none yet */
     uint8_t vel[NKEYS], prs[NKEYS];
     int8_t note[NKEYS];                  /* the note each held key plays (the octave may change under it) */
     int save_slot, save_pos, save_cat, save_del, guide, fresh;            /* del: SAVE empties the place instead */
@@ -822,24 +823,35 @@ static void go(int page)
     ui.touched = -1;
     dirty();
 }
-static void section(int btn)             /* a section's first page; pressed again, its next group */
+static void visit(int page)              /* a page someone chose: its section opens there next time. Not TOOLS, where SAVE carries out */
+{
+    if (PAGE[page].gx != GX_TOOL)
+        ui.at[PAGE[page].btn] = (uint8_t)page;
+    go(page);
+}
+static int first(int btn)
+{
+    int i;
+    for (i = 0; PAGE[i].btn != btn; i++)
+        ;
+    return i;
+}
+static void section(int btn)             /* a section where it was left; pressed again, its next group */
 {
     int i, p = ui.page;
     if (btn == B_SEQ && PAGE[p].btn == btn && PAGE[(p + 1) % NPAGE].btn == btn) {
-        go(p + 1);                       /* the sequencer's: each press the next */
+        visit(p + 1);                    /* the sequencer's: each press the next */
         return;
     }
     if (PAGE[p].btn == btn) {
         for (i = p + 1; i < NPAGE && PAGE[i].btn == btn; i++)
             if (PAGE[i].gx != PAGE[p].gx || (PAGE[i].arg != PAGE[p].arg && PAGE[p].gx != GX_SLOT) ||
                 (PAGE[p].gx == GX_SLOT && PAGE[p].arg < 16 && PAGE[i].arg >= 16)) {
-                go(i);
+                visit(i);
                 return;
             }
     }
-    for (i = 0; PAGE[i].btn != btn; i++)
-        ;
-    go(i);
+    visit(PAGE[p].btn != btn && ui.at[btn] ? ui.at[btn] : first(btn));
 }
 
 static void octave(int o)
@@ -860,14 +872,11 @@ static void octave(int o)
 static void empty_pattern(void)
 {
     char t[24] = "PATTERN ";
-    int i;
     itoa10(seq_cur() + 1, t + 8);
     if (!sq.ask)
         sq.ask_from = ui.page;
     if (PAGE[ui.page].gx != GX_ROLL) {
-        for (i = 0; PAGE[i].btn != B_SEQ; i++)
-            ;
-        go(i);
+        go(first(B_SEQ));
     }
     ui.dirty_pic = ui.dirty_cards = 1;
     if (sq.ask && sq.ask_pat != seq_cur())
@@ -1028,7 +1037,7 @@ static void press_btn(uint32_t k)
                     seq_cursor = 0;
             }
             if (seq_recording() && !seq_playing() && PAGE[ui.page].btn != B_SEQ)
-                section(B_SEQ);
+                visit(first(B_SEQ));     /* the steps, to see them being written */
             app_say("REC", !seq_recording() ? "OFF" : seq_playing() ? "LIVE" : "STEP BY STEP");
         }
         ui.dirty_pic = 1;
@@ -1287,7 +1296,7 @@ static void input(void)
                     for (p = NPAGE - 1; PAGE[p].btn != b; p--)
                         ;
                 }
-                go(p);
+                visit(p);
             }
         } else if (k == EN_ALGO) {
             char t[16];
